@@ -1,0 +1,60 @@
+name: LinkedIn outreach
+
+# Triggers when you comment "Applied" on a job-match issue and close it.
+# Finds a hiring manager + recruiter at that company, drafts two LinkedIn
+# messages, and posts them as a comment on the same issue.
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  outreach:
+    # Only run when:
+    #   1. The comment starts with "Applied" (case-insensitive)
+    #   2. The issue carries the job-match label
+    if: |
+      startsWith(github.event.comment.body, 'Applied') &&
+      contains(github.event.issue.labels.*.name, 'job-match')
+    runs-on: ubuntu-latest
+    # find_contacts() runs 3 PARALLEL web-search calls (hiring manager,
+    # recruiter, warm-path), each able to legitimately take up to the LLM
+    # client's own 1200s (20-min) per-call timeout (llm.py). 10 minutes was
+    # smaller than that single-call ceiling, so the job got killed by its OWN
+    # timeout mid-search instead of the underlying call ever getting a chance
+    # to finish or fail on its own — which is exactly what happened.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Generate LinkedIn outreach drafts
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          python cli.py outreach --issue-number ${{ github.event.issue.number }}
+
+      - name: Post outreach comment on the issue
+        if: ${{ hashFiles('outreach_out.md') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue comment ${{ github.event.issue.number }} --body-file outreach_out.md
+
+      - name: Note when no output was generated
+        if: ${{ hashFiles('outreach_out.md') == '' }}
+        run: echo "No outreach output generated (issue may not be a job-match or already processed)."

@@ -1,0 +1,69 @@
+# Company ATS boards this agent reads DIRECTLY, every run.
+#
+# THIS FILE SHIPS EMPTY ON PURPOSE. The companies you want watched are your
+# call, not this template's. Until you add some, discovery falls back to web
+# search alone — which works, but is the flakier half (it loses angles to rate
+# limits and sometimes returns job URLs that do not exist).
+#
+# Why bother filling it in: Greenhouse, Lever and Ashby all publish FREE PUBLIC
+# APIs listing every open job on a company's board. Reading them directly
+# costs nothing, cannot be rate-limited, and returns authoritative titles,
+# locations and apply URLs. It is the reliable half of discovery, and it is
+# only as good as this list.
+#
+# ---- How to add a company ----
+#
+# Easiest: open any live posting on the company's careers page, copy its URL,
+# and let the helper read the slug out of it and add it here:
+#
+#   python scripts/add_board.py <posting URL> --add
+#
+# By hand, it works like this.
+#
+# The value is the TOKEN, not the company name: it is the board's slug, the
+# part in the posting URL. Find any live posting on the company's careers page
+# and copy the slug out of its URL:
+#
+#   job-boards.greenhouse.io/ACME/jobs/123      ->  greenhouse: acme
+#   boards.greenhouse.io/ACME/jobs/123          ->  greenhouse: acme
+#   company.com/careers?gh_jid=123              ->  greenhouse: usually the
+#                                                   bare domain, e.g. acme
+#   jobs.lever.co/ACME/<uuid>                   ->  lever: acme
+#   jobs.ashbyhq.com/ACME/<uuid>                ->  ashby: acme
+#
+# ---- Do not guess ----
+#
+# A wrong token simply returns nothing and is skipped, so a typo looks exactly
+# like a company that has no public board. That ambiguity once left most of a
+# registry silently dead, and separately hid a live board behind a one-character
+# typo for months.
+#
+# So: add your tokens, commit, and read the Board audit workflow that runs on
+# any change to this file. It probes every token against ALL THREE ATSs and
+# tells you which resolve, which are filed under the wrong ATS, and which
+# resolve nowhere. Fix from its output rather than from guesswork.
+#
+#   gh workflow run board-audit.yml      # or just push this file
+
+greenhouse: []
+# greenhouse:
+#   - acme
+#   - globex
+
+lever: []
+# lever:
+#   - initech
+
+ashby: []
+# ashby:
+#   - umbrella
+
+# ---- Slugs that resolved on NO ATS ----
+#
+# Park them here rather than deleting them. A slug that resolves nowhere is
+# usually a typo or a company that moved to an ATS without a public API
+# (Workday and SmartRecruiters are common landing spots, and neither is
+# readable this way). Deleting the line loses the coverage gap; parking it
+# keeps it visible and fixable from one live posting URL.
+#
+#   (none yet)

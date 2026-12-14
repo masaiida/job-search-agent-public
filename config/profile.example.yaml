@@ -1,0 +1,111 @@
+# Your career profile. Copy to config/profile.yaml and edit.
+# This is the single source of truth the agent uses to understand you and
+# to search for / score / apply to roles. Be specific — the richer this is,
+# the better the matches.
+
+# ---- Identity (used to pre-fill application forms) ----
+identity:
+  full_name: "Jane Doe"
+  email: "jane.doe@example.com"
+  phone: "+1 415 555 0100"
+  location: "San Francisco, CA, USA"
+  linkedin_url: "https://www.linkedin.com/in/janedoe"
+  portfolio_url: "https://janedoe.dev"
+  github_url: "https://github.com/janedoe"
+  # Path to your CV/resume PDF (can also be set via JOB_AGENT_CV_PATH).
+  cv_path: "./cv/resume.pdf"
+  # Standard answers the agent can reuse on application forms.
+  work_authorization: "Authorized to work in the US; do not require sponsorship"
+  willing_to_relocate: false
+  desired_salary: "Open / market rate"
+  notice_period: "4 weeks"
+
+# ---- Career background: who you are professionally ----
+background: |
+  Product leader with 12 years of experience, the last 5 as a Director of
+  Product owning B2B SaaS product lines in the developer-tools space. Took a
+  CI/CD analytics platform from concept to a profitable product line. Strong on technical
+  discovery, roadmap prioritization, and working directly with eng teams.
+  Previously a software engineer (Python/TypeScript), so I'm comfortable
+  going deep on technical products.
+
+# ---- Career aspirations: what you want next ----
+aspirations: |
+  Looking for a Senior Director / Head of Product / VP Product role at a
+  Series B–D startup building developer or AI infrastructure products.
+  Want ownership of a full product line or P&L, and a remote-first
+  or SF-hybrid team. Mission-driven companies preferred. Not interested in
+  pure people-management roles with no product ownership.
+
+# ---- TARGETING: what the agent hunts. THIS is what makes the search yours. ----
+#
+# Every field is optional, and blank is a real mode rather than a broken one:
+#   - no `domains`  -> the scorer judges a role's product area against the
+#                      `aspirations` you wrote above (it has your whole profile).
+#   - no `countries` -> no country filter at all; every location is eligible.
+#   - no `preferred_locations` -> location scores against what your profile says.
+#
+# Naming them explicitly is sharper. The example below matches the fictional
+# Jane Doe above — replace all of it.
+targeting:
+  # Product areas / sectors that count as a domain match. Fed into the search
+  # prompts AND the domain_fit component of the scoring rubric.
+  domains:
+    - "developer tools"
+    - "AI infrastructure"
+    - "platform engineering"
+    - "observability"
+  # What earns FULL marks on domain_fit, in your words.
+  domain_full_marks: "owning a developer-facing platform or AI infrastructure product end to end"
+  # What earns PARTIAL marks — adjacent but not the bullseye.
+  domain_adjacent: "internal platform teams, CI/CD tooling, data infrastructure"
+
+  # Country filter. Roles outside these are DROPPED. Leave empty for no filter.
+  # Only "US" has a built-in location vocabulary; any other code filters
+  # nothing rather than guessing (see pipeline.is_in_allowed_countries).
+  countries: ["US"]
+
+  # Preferred places — a PREFERENCE, never a filter. These earn full marks on
+  # location_fit, so they outrank an equivalent role elsewhere on the capped
+  # shortlist, and anything else inside an allowed country is labelled, not
+  # hidden.
+  preferred_locations: ["San Francisco", "Remote (US)"]
+
+# ---- Hard constraints the agent must respect ----
+constraints:
+  titles:                      # role titles to target
+    - "Director of Product"
+    - "Head of Product"
+    - "VP Product"
+  # The built-in title filter only passes Director and above (see README,
+  # "The one opinion in the code"). Listing a more junior title here does
+  # not make the agent search for it.
+  seniority: ["director", "head", "vp"]
+  industries_include: ["developer tools", "AI infrastructure", "B2B SaaS", "data"]
+  industries_exclude: ["gambling", "adtech", "defense"]
+  locations: ["Remote (US)", "San Francisco Bay Area"]
+  remote_ok: true
+  min_company_stage: "Series B"   # informational signal for scoring
+  exclude_companies: []            # companies you never want surfaced
+
+# ---- Roles you have already applied to ----
+# Never surfaced again. One line each, "Company — Title (Location)". An exact
+# company+title match is dropped; a near match is kept and flagged so you can
+# check. Roles you mark `Applied` on a GitHub issue are added automatically.
+already_applied: []
+# already_applied:
+#   - "Globex — Director of Product, Developer Platform (Remote)"
+
+# ---- Tuning ----
+search:
+  # Roles scoring at/above this (0-100) are surfaced for your approval.
+  min_relevance_score: 70
+  # Max roles to surface per run.
+  max_results_per_run: 10
+  # Cost control: search only this many angles per run instead of all of them
+  # (each angle is its own paid web-search call — the dominant cost of a run).
+  # Angles rotate by a persisted run counter, so the full set is still covered
+  # every few RUNS (not necessarily days — depends on how often this is
+  # actually triggered). Set to 0 to search every angle every run (more
+  # thorough, costlier).
+  angles_per_run: 3

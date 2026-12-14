@@ -1,0 +1,55 @@
+name: Board audit
+
+# Which of the ATS board tokens in config/boards.yaml actually resolve?
+#
+# The weekly run logs "N board(s) returned nothing" but cannot say why: a bad
+# slug, a company that moved ATS, and a real board with no openings today all
+# look the same to a crawl that skips failures silently. In one run that line
+# covered more than half the registry — more than half the deterministic half
+# of discovery, with no way to tell which were fixable.
+#
+# This runs the probe that tells them apart. It is manual and monthly rather
+# than per-run: every token x 3 ATSs is hundreds of requests for a large
+# registry, which has no place in the critical path of a job that already takes 45 minutes.
+on:
+  workflow_dispatch:
+  # Any edit to the registry or the probe re-verifies it immediately. A token
+  # is added or corrected precisely when someone is guessing at a slug, so
+  # that is the moment the answer is worth having — not four weeks later.
+  push:
+    paths:
+      - "config/boards.yaml"
+      - "scripts/check_boards.py"
+      - ".github/workflows/board-audit.yml"
+  schedule:
+    # 06:00 UTC on the 1st. NOTE: GitHub runs `schedule:` only from the
+    # repository's DEFAULT branch, so keep this file on that branch.
+    - cron: "0 6 1 * *"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # continue-on-error: a registry with broken tokens is the normal finding
+      # here, not a build failure. The report is the product.
+      - name: Probe every board token against all three ATSs
+        continue-on-error: true
+        run: python scripts/check_boards.py --out "$GITHUB_STEP_SUMMARY"

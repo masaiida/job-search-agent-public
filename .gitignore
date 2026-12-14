@@ -1,0 +1,41 @@
+# Secrets & local config
+.env
+
+# YOUR PROFILE IS IGNORED BY DEFAULT. config/profile.yaml holds your name,
+# contact details, full resume text and salary expectations. Committing it to a
+# PUBLIC repo publishes all of that, permanently and irreversibly — deleting it
+# later does not help, because it stays in the git history.
+#
+# The cloud (GitHub Actions) flow does need it committed, because the workflow
+# reads it out of the checkout. So if you want the cloud flow:
+#
+#   1. Make YOUR copy of this repo PRIVATE first.
+#   2. Then force-add your profile:  git add -f config/profile.yaml
+#
+# Do step 1 before step 2. Your API key is never committed either way — it
+# lives in GitHub Actions secrets.
+config/profile.yaml
+
+# Local state (applications DB, browser session, CV uploads)
+data/
+*.db
+*.sqlite3
+
+# CV / personal docs
+cv/
+*.pdf
+!docs/*.pdf
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Playwright
+.playwright/
+
+# OS
+.DS_Store

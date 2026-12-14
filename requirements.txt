@@ -1,0 +1,12 @@
+anthropic>=0.92.0
+# DIRECT dependency: boards.py, verify.py, feedback.py and outreach.py all
+# `import httpx` themselves. It used to arrive only transitively via anthropic,
+# and when that stopped the agent silently lost the ATS board crawl, all
+# HTTP liveness verification and GitHub feedback sync in a single run — each
+# module degrades to a no-op when the import fails, so nothing errored.
+httpx>=0.27
+playwright>=1.49.0
+pyyaml>=6.0.2
+python-dotenv>=1.0.1
+rich>=13.9.0
+pypdf>=5.1.0

@@ -1,0 +1,101 @@
+name: Auto-fix job failures
+
+# When the scheduled job or the watchdog FAILS with an error, Claude reads the
+# failure logs, diagnoses the cause, and — only if it's a real code/config bug
+# (not transient infra) — pushes a fix and opens a PR. No human trigger needed.
+#
+# OFF by default, because it spends API credit on your behalf. To turn it on,
+# add a repository variable AUTOFIX = true (Settings → Secrets and variables →
+# Actions → Variables), and install the Claude GitHub App on the repo.
+on:
+  workflow_run:
+    workflows: ["Job search"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: read          # required to read the failed run's logs
+  id-token: write        # claude-code-action needs an OIDC token even on the Anthropic API
+
+jobs:
+  autofix:
+    # Only on failure, and never on a branch we ourselves created (no loops).
+    if: >
+      vars.AUTOFIX == 'true' &&
+      github.event.workflow_run.conclusion == 'failure' &&
+      !startsWith(github.event.workflow_run.head_branch, 'claude-auto-fix-')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch }}
+          fetch-depth: 0
+
+      - name: Configure git identity
+        run: |
+          git config user.name "claude-autofix[bot]"
+          git config user.email "claude-autofix@users.noreply.github.com"
+
+      - name: Capture failed run logs
+        id: logs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo 'text<<LOGS_EOF'
+            gh run view ${{ github.event.workflow_run.id }} --log-failed 2>/dev/null \
+              | tail -c 12000 || echo "(could not fetch logs)"
+            echo 'LOGS_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Create fix branch
+        id: branch
+        run: |
+          BRANCH="claude-auto-fix-${{ github.event.workflow_run.id }}"
+          git checkout -b "$BRANCH"
+          echo "name=$BRANCH" >> "$GITHUB_OUTPUT"
+
+      - name: Claude diagnoses and fixes
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            The "${{ github.event.workflow_run.name }}" workflow failed. Below are
+            the failed-step logs. First decide whether this is a genuine code or
+            configuration bug in this repository, or just transient infrastructure
+            (network timeout, rate limit, a flaky external API, GitHub hiccup).
+
+            If it is TRANSIENT, do nothing and make no changes — a later scheduled
+            run will recover on its own.
+
+            If it is a REAL bug, make the smallest correct fix, run the tests
+            (`python -m pytest -q`), and commit the change. Do not touch secrets,
+            do not weaken tests to force a pass, and keep the change tightly scoped
+            to the failure.
+
+            Failure logs:
+            ${{ steps.logs.outputs.text }}
+          claude_args: |
+            --max-turns 15
+            --model claude-sonnet-4-6
+            --allowedTools Edit,Read,Write,Bash
+
+      - name: Open a PR if Claude made a fix
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git push origin "${{ steps.branch.outputs.name }}" 2>/dev/null || true
+          # Only open a PR if the fix branch actually differs from the base.
+          BASE="${{ github.event.workflow_run.head_branch }}"
+          if git diff --quiet "origin/${BASE}" -- 2>/dev/null; then
+            echo "No changes pushed — Claude judged the failure transient. Nothing to do."
+            exit 0
+          fi
+          gh pr create \
+            --base "$BASE" \
+            --head "${{ steps.branch.outputs.name }}" \
+            --title "Auto-fix: ${{ github.event.workflow_run.name }} failure" \
+            --body "Automated fix for failed run #${{ github.event.workflow_run.id }} on \`$BASE\`. Review before merging." \
+            || echo "No PR opened (no diff, or PR already exists)."

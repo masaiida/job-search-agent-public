@@ -58,9 +58,8 @@ cannot identify anyone):
 
 _FIND_HIRING_MANAGER = """\
 Use web search to identify the SINGLE most likely hiring manager for this role: \
-the leader who owns the function this position reports into (e.g. for a product \
-role, the Head/VP/CPO of Product; for a role in a specific product area, the \
-leader of that org). Prefer the direct manager over the CEO. Confirm they currently \
+the leader who owns the function this position reports into (for a role in a \
+specific product area or team, the leader of that org). Prefer the direct manager over the CEO. Confirm they currently \
 hold that role.
 
 Role:
@@ -73,11 +72,10 @@ Role:
 
 _FIND_TA_LEAD = """\
 Use web search to identify the best Talent Acquisition contact for this role. \
-This is a Director-or-above / executive-level role, so prioritize SENIORITY and \
-EXECUTIVE-SEARCH focus: look for "Head of Executive Recruiting", "Director, \
-Talent Acquisition", "Leadership Recruiter", or whoever owns senior/leadership \
-hiring at the company. A generic junior "Recruiter" is a last resort, not the \
-target — only return one if no senior TA leader can be found.
+Prefer the recruiter who covers this role's function and level. For a senior \
+or leadership role, look for whoever owns leadership or executive hiring; a \
+generic junior "Recruiter" is a last resort there. For other roles, the \
+recruiter or TA lead for that team is the target.
 
 Role:
   Company: {company}

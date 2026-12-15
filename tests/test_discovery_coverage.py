@@ -24,6 +24,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from job_agent import boards, matching  # noqa: E402
 from job_agent.models import Role  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _title_fixture import LEADERSHIP  # noqa: E402
+
 _ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -108,7 +111,7 @@ def test_domain_shaped_titles_pass_the_title_filter():
               "Sr Director of Logistics and Embedded Scheduling",
               "Senior Director, Product Management – HealthTech",
               "VP of Product, Marketplace"):
-        assert boards.is_target_title(t) is True, t
+        assert boards.is_target_title(t, LEADERSHIP) is True, t
 
 
 def test_embedded_board_urls_yield_a_stable_posting_id():
@@ -119,3 +122,28 @@ def test_embedded_board_urls_yield_a_stable_posting_id():
     embed = Role(company="x", title="y",
                  apply_url="https://www.acme.com/careers/open-positions/?gh_jid=6000000505")
     assert board.ats_key == embed.ats_key == "gh:6000000505"
+
+
+# ── titles come from the profile, never from the prompts ────────────────────
+
+def test_search_prompts_carry_no_titles_of_their_own():
+    from job_agent import discovery, linkedin
+    blob = (discovery._HARVEST_PROMPT + discovery._TITLE_FIRST_PROMPT
+            + linkedin._FIND_HIRING_MANAGER + linkedin._FIND_TA_LEAD).lower()
+    for word in ("director", "head of product", "cpo", "chief product",
+                 "general manager", " gm ", "vp product", "vp, product"):
+        assert word not in blob, word
+
+
+def test_search_prompts_use_the_profiles_titles():
+    from job_agent import discovery, targeting
+    prof = {"targeting": {"titles": ["Staff Data Engineer", "Data Platform Lead"]}}
+    q = targeting.title_query(prof)
+    assert q == '("Staff Data Engineer" OR "Data Platform Lead")'
+    p = discovery._TITLE_FIRST_PROMPT.format(
+        k=5, learnings="", domains="x", location_rule="",
+        titles=targeting.titles_phrase(prof), title_query=q)
+    assert "site:jobs.lever.co " + q in p
+    # Older profiles keep titles under constraints.
+    assert targeting.titles({"constraints": {"titles": ["A"]}}) == ["A"]
+    assert "profile" in targeting.titles_phrase({})

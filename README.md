@@ -1,7 +1,7 @@
 # Job Search Agent
 
-A weekly agent that finds senior product and general-manager roles, scores each
-one against your own profile, checks the posting is really still open, and
+A weekly agent that finds the roles you describe, scores each one against a
+rubric you write, checks the posting is really still open, and
 files every match as a GitHub Issue for you to accept or reject. Your decisions
 feed back into the next run.
 
@@ -18,6 +18,8 @@ nothing out. Everything that describes you lives in files you write:
 | You supply | Where | If you leave it blank |
 |---|---|---|
 | Who you are, your background, what you want next | `config/profile.yaml` (copy it from `config/profile.example.yaml`) | Required. The run skips itself until this file exists. |
+| The job titles you want | `targeting.titles` in the profile | Web search looks for whatever your `aspirations` describe. |
+| Which titles from a company board get scored | `targeting.title_filter` | No filter. Every posting on every board is scored, which costs more. |
 | Product areas or sectors you want | `targeting.domains` in the profile | The scorer judges each role against the `aspirations` text you wrote. |
 | Countries you will work in | `targeting.countries` | No country filter. Every location is eligible. |
 | Places you prefer | `targeting.preferred_locations` | Nothing is labelled out of scope. Location still scores. |
@@ -27,11 +29,10 @@ nothing out. Everything that describes you lives in files you write:
 | Roles you already applied to | `already_applied` in the profile | Nothing extra is suppressed. |
 | Your outreach voice | `_GOLD_EXAMPLE` in `src/job_agent/linkedin.py` | A fictional example. Drafts sound generic until you replace it. |
 
-**One opinion is built into the code, and you should know it.** The title
-filters in `src/job_agent/boards.py` only pass *Director-and-above product or GM
-roles*. This is a senior product-leadership finder. If you want another level or
-another function, edit `_SENIOR`, `_NOT_SENIOR` and `_OFF_FUNCTION` in that file.
-Listing a more junior title in your profile does not change what gets through.
+**No level, function or industry is built in.** What counts as the right job
+comes from your profile: the titles you search for, the title filter for board
+reads, and the scoring rubric. The example profile is written for a fictional
+product leader so you can see each setting filled in. Replace all of it.
 
 **Privacy.** Your profile holds your name, contact details, resume and salary
 expectations, and each run commits your application history to `data/` in your
@@ -177,7 +178,8 @@ bar.
 1. **Discover.** Read every board in `config/boards.yaml`, then run the
    web-search angles for companies not on the list. Web search often returns
    job-board links; a second pass resolves those to the employer's own posting.
-2. **Filter.** Keep only Director-and-above product/GM titles. Drop roles
+2. **Filter.** Board reads keep only titles that pass your
+   `targeting.title_filter` (all of them if you set none). Drop roles
    outside `targeting.countries` if you set any. Drop roles you already applied
    to, and anything seen in the last six months (matched on company and title
    *and* on the ATS's own posting id, so a retitled posting doesn't sneak back).

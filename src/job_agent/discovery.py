@@ -117,7 +117,7 @@ DEFAULT_ANGLES = [
     # fresh clone searches by TITLE and by whatever your profile says it
     # wants, rather than by someone else's industry.
     "companies matching the industries and product areas named in the profile",
-    "high-growth companies in those areas that are hiring product leadership",
+    "high-growth companies in those areas that are hiring for the titles in the profile",
     TITLE_FIRST_ANGLE,
 ]
 
@@ -129,8 +129,8 @@ DEFAULT_ANGLES = [
 # "company X is hiring" to "specific Greenhouse URL").
 
 _HARVEST_PROMPT = """\
-Find CURRENTLY OPEN Director-and-above product / GM leadership roles at companies
-in this sector:
+Find CURRENTLY OPEN roles matching what this person is looking for: {titles}.
+Search companies in this sector:
   >>> {angle} <<<
 
 Cast a WIDE net — it is far better to include a borderline role than to miss a
@@ -139,40 +139,33 @@ Run SEVERAL searches before answering.
 
 CRUCIAL: search ATS boards DIRECTLY first — these queries surface the most useful
 results and should be your first moves:
-  site:job-boards.greenhouse.io ("Head of" OR VP OR Director OR "Senior Director" OR GM OR Chief) product {angle}
-  site:boards.greenhouse.io ("Head of" OR VP OR Director OR "Senior Director") product {angle}
-  site:jobs.lever.co ("Head of" OR VP OR Director OR "Senior Director" OR GM) product {angle}
-  site:jobs.ashbyhq.com ("Head of" OR VP OR Director OR "Senior Director") product {angle}
-  site:*.myworkdayjobs.com (VP OR Director OR "Senior Director" OR "Head of") product {angle}
-Also search LinkedIn/Indeed/BuiltIn/Ladders (theladders.com)/company career
-pages to find who is hiring. Ladders in particular carries senior/executive
-roles, including confidential searches ("for our client…") that don't name
-the employer — include those too, they are real open roles.
+  site:job-boards.greenhouse.io {title_query} {angle}
+  site:boards.greenhouse.io {title_query} {angle}
+  site:jobs.lever.co {title_query} {angle}
+  site:jobs.ashbyhq.com {title_query} {angle}
+  site:*.myworkdayjobs.com {title_query} {angle}
+Also search LinkedIn/Indeed/BuiltIn/company career pages to find who is
+hiring. Include confidential listings ("for our client…") that don't name the
+employer: they are real open roles.
 
-Titles in range: SVP / VP / Director / Senior Director / Head of Product / GM /
-President / Chief Product Officer / CPO. Do not limit to one title — plain
-"Director" titles (not just "Senior Director") are IN SCOPE; don't skip them.
+Do not limit yourself to one exact title. Close variants of the titles above
+(the same level and function under a different name) are IN SCOPE.
 
 THE EMPLOYER'S INDUSTRY DOES NOT HAVE TO MATCH. A role owning one of the
 target product areas inside a company from a different industry — vertical
 software for a trade, healthcare, construction, retail, logistics — is exactly
 in scope, and it is the easiest kind of role to miss when you search by
 industry. Search for the PRODUCT AREA as well as the sector: combine the
-target areas with product-leadership titles and run those queries against
-software companies generally, not only companies classified in the target
-industry.
+target areas with the titles above and run those queries against companies
+generally, not only companies classified in the target industry.
 
-EMPLOYMENT TYPE IS NOT A FILTER. Fractional, interim, contract, part-time and
-advisory engagements are all IN SCOPE and worth searching for explicitly —
-e.g. "Fractional CPO", "Fractional Head of Product", "Interim VP Product",
-"contract product leader". Include them on equal footing with permanent
-full-time roles; do not skip a role because it is not full-time or not
-permanent.
+EMPLOYMENT TYPE IS NOT A FILTER unless the profile says it is. Fractional,
+interim, contract and part-time versions of these roles are IN SCOPE and
+worth searching for explicitly. Judge level by the scope of the mandate, not
+its hours or duration.
 
-Hard constraints: seniority Director+ (this INCLUDES plain Director, not just
-Senior Director and above); the product areas are {domains} (construed
-broadly); respect excluded companies. {location_rule} Note that seniority is about the SCOPE of the mandate,
-not its hours or duration — a fractional CPO is Director+.
+Hard constraints: the roles are {titles}; the product areas are {domains}
+(construed broadly); respect excluded companies. {location_rule}
 
 For apply_url: use the direct ATS posting URL with a requisition id whenever
 you find one (e.g. job-boards.greenhouse.io/company/jobs/4567890, a Lever UUID,
@@ -193,47 +186,43 @@ posted_date, notes. Return [] only if nothing in this sector genuinely fits.
 """
 
 _TITLE_FIRST_PROMPT = """\
-Find CURRENTLY OPEN Director-and-above product / GM leadership roles, searching
-by TITLE FIRST rather than by sector. This catches companies that do not sit
+Find CURRENTLY OPEN roles matching what this person is looking for: {titles}.
+Search by TITLE FIRST rather than by sector. This catches companies that do not sit
 neatly in one industry — adjacent analytics, infrastructure or compliance
 software that still owns a target product area.
 
 Cast a WIDE net. Run SEVERAL searches before answering.
 
 Search ATS boards DIRECTLY by title first — these queries are your first moves:
-  site:job-boards.greenhouse.io ("Head of Product" OR "VP, Product" OR "Director, Product" OR "Senior Director, Product" OR GM OR "Chief Product Officer") ({domains})
-  site:boards.greenhouse.io ("Head of Product" OR "VP Product" OR Director OR "Senior Director") ({domains})
-  site:jobs.lever.co ("Head of Product" OR "VP, Product" OR Director OR "Senior Director") ({domains})
-  site:jobs.ashbyhq.com ("Head of Product" OR "VP, Product" OR Director OR "Senior Director") ({domains})
-  site:*.myworkdayjobs.com ("VP" OR Director OR "Senior Director" OR "Head of Product") ({domains})
-Also search LinkedIn/Indeed/BuiltIn/Ladders (theladders.com) for these titles
-at companies adjacent to {domains}: the analytics, infrastructure, data and
-compliance vendors that serve those areas. Ladders in particular carries
-senior/executive roles, including confidential searches ("for our client…") that
-don't name the employer — include those too, they are real open roles.
+  site:job-boards.greenhouse.io {title_query} ({domains})
+  site:boards.greenhouse.io {title_query} ({domains})
+  site:jobs.lever.co {title_query} ({domains})
+  site:jobs.ashbyhq.com {title_query} ({domains})
+  site:*.myworkdayjobs.com {title_query} ({domains})
+Also search LinkedIn/Indeed/BuiltIn for these titles at companies adjacent to
+{domains}: the analytics, infrastructure, data and compliance vendors that
+serve those areas. Include confidential listings ("for our client…") that
+don't name the employer: they are real open roles.
 
-Titles in range: SVP / VP / Director / Senior Director / Head of Product / GM /
-President / Chief Product Officer / CPO. Do not limit to one — plain "Director"
-titles (not just "Senior Director") are IN SCOPE; don't skip them.
+Do not limit yourself to one exact title. Close variants of the titles above
+(the same level and function under a different name) are IN SCOPE.
 
 THE EMPLOYER'S INDUSTRY DOES NOT HAVE TO MATCH. A role owning one of the
 target product areas inside a company from a different industry — vertical
 software for a trade, healthcare, construction, retail, logistics — is exactly
 in scope, and it is the easiest kind of role to miss when you search by
 industry. Search for the PRODUCT AREA as well as the sector: combine the
-target areas with product-leadership titles and run those queries against
-software companies generally, not only companies classified in the target
-industry.
+target areas with the titles above and run those queries against companies
+generally, not only companies classified in the target industry.
 
-EMPLOYMENT TYPE IS NOT A FILTER. Fractional, interim, contract, part-time and
-advisory engagements are IN SCOPE. Run these searches too:
-  ("fractional CPO" OR "fractional Chief Product Officer" OR "fractional head of product" OR "interim VP product" OR "interim head of product") ({domains})
-  site:jobs.lever.co OR site:jobs.ashbyhq.com (fractional OR interim) product ({domains})
-Seniority is about the SCOPE of the mandate, not its hours or duration.
+EMPLOYMENT TYPE IS NOT A FILTER unless the profile says it is. Fractional,
+interim, contract and part-time versions of these roles are IN SCOPE. Run
+these searches too:
+  (fractional OR interim OR contract) {title_query} ({domains})
+Judge level by the scope of the mandate, not its hours or duration.
 
-Hard constraints: seniority Director+ (this INCLUDES plain Director, not just
-Senior Director and above); the product areas are {domains} (construed
-broadly); respect excluded companies. {location_rule}
+Hard constraints: the roles are {titles}; the product areas are {domains}
+(construed broadly); respect excluded companies. {location_rule}
 
 For apply_url: use the direct ATS posting URL with a requisition id whenever
 you find one (e.g. job-boards.greenhouse.io/company/jobs/4567890, a Lever UUID,
@@ -508,6 +497,8 @@ def _search_angle(llm: LLM, angle: str, k: int, learnings_block: str) -> list[Ro
     aim = {
         "domains": targeting.domains_phrase(profile),
         "location_rule": targeting.location_rule(profile),
+        "titles": targeting.titles_phrase(profile),
+        "title_query": targeting.title_query(profile),
     }
     if angle == TITLE_FIRST_ANGLE:
         prompt = _TITLE_FIRST_PROMPT.format(k=k, learnings=learnings_block, **aim)
@@ -723,7 +714,7 @@ def discover_roles(
 
     # Phase 0 — deterministic, free, unaffected by search rate limits.
     try:
-        board_roles = boards.crawl()
+        board_roles = boards.crawl(profile=llm.settings.profile)
     except Exception as e:
         print(f"  boards: crawl failed ({type(e).__name__}) — continuing with web search")
         board_roles = []

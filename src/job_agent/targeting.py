@@ -13,6 +13,7 @@ optional, and the empty case is a real supported mode rather than a broken one:
   * no `countries` -> no country filter at all; every location is eligible.
   * no `preferred_locations` -> location scores against whatever your profile
     says about location instead of a hardcoded city.
+  * no `titles` -> web search looks for the roles your aspirations describe.
 
 So a fresh clone with an unedited profile hunts nothing in particular and
 filters nothing out. Fill `targeting` in to point it somewhere.
@@ -99,3 +100,33 @@ def domain_full_marks(profile: dict[str, Any]) -> str:
 def domain_adjacent(profile: dict[str, Any]) -> str:
     return _text(profile, "domain_adjacent",
                  "infrastructure or tooling adjacent to those product areas")
+
+
+def titles(profile: dict[str, Any]) -> list[str]:
+    """The job titles this person is searching for. May be empty.
+
+    `targeting.titles`, or `constraints.titles` from older profiles.
+    """
+    t = _list(profile, "titles")
+    if t:
+        return t
+    raw = (profile.get("constraints") or {}).get("titles") or []
+    if isinstance(raw, str):
+        raw = [raw]
+    return [str(x).strip() for x in raw if str(x).strip()]
+
+
+def titles_phrase(profile: dict[str, Any]) -> str:
+    t = titles(profile)
+    if not t:
+        return ("the roles this person's own profile says they want (their "
+                "aspirations, background and any titles or seniority listed)")
+    return ", ".join(f'"{x}"' for x in t)
+
+
+def title_query(profile: dict[str, Any]) -> str:
+    """A search-engine OR-group of the person's titles, for site: queries."""
+    t = titles(profile)
+    if not t:
+        return "<the titles this person is looking for>"
+    return "(" + " OR ".join(f'"{x}"' for x in t) + ")"

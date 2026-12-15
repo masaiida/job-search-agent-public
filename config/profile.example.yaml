@@ -1,6 +1,6 @@
 # Your career profile. Copy to config/profile.yaml and edit.
 # This is the single source of truth the agent uses to understand you and
-# to search for / score / apply to roles. Be specific — the richer this is,
+# to search for / score / apply to roles. Be specific: the richer this is,
 # the better the matches.
 
 # ---- Identity (used to pre-fill application forms) ----
@@ -46,8 +46,33 @@ aspirations: |
 #   - no `preferred_locations` -> location scores against what your profile says.
 #
 # Naming them explicitly is sharper. The example below matches the fictional
-# Jane Doe above — replace all of it.
+# Jane Doe above. Replace all of it.
 targeting:
+  # The job titles you want. Web search builds its queries from these, and
+  # close variants count. Leave empty and it searches for what your
+  # aspirations describe, which is vaguer.
+  titles:
+    - "Director of Product"
+    - "Head of Product"
+    - "VP Product"
+
+  # Which titles from a company's board go on to scoring. A board lists every
+  # opening the company has; this keeps the obvious mismatches out, which
+  # matters for cost because every role that passes is scored. Matching is on
+  # whole words and phrases, any case. Leave all three empty and every
+  # posting is scored.
+  #   levels:    a title must contain at least one of these (empty = any)
+  #   functions: a title must contain at least one of these (empty = any)
+  #   exclude:   a title containing any of these is dropped
+  # Lessons from real runs: leave "manager" out of levels if "Senior Product
+  # Manager" is below your bar; "partner" in a title nearly always means
+  # partnerships, not seniority; add "fractional" and "interim" to levels if
+  # you want those engagements, since their titles often lack a level word.
+  title_filter:
+    levels: ["director", "head of", "vp", "vice president", "chief product", "fractional", "interim"]
+    functions: ["product"]
+    exclude: ["associate", "assistant", "intern", "marketing", "design", "operations"]
+
   # Product areas / sectors that count as a domain match. Fed into the search
   # prompts AND the domain_fit component of the scoring rubric.
   domains:
@@ -57,7 +82,7 @@ targeting:
     - "observability"
   # What earns FULL marks on domain_fit, in your words.
   domain_full_marks: "owning a developer-facing platform or AI infrastructure product end to end"
-  # What earns PARTIAL marks — adjacent but not the bullseye.
+  # What earns PARTIAL marks: adjacent but not the bullseye.
   domain_adjacent: "internal platform teams, CI/CD tooling, data infrastructure"
 
   # Country filter. Roles outside these are DROPPED. Leave empty for no filter.
@@ -65,7 +90,7 @@ targeting:
   # nothing rather than guessing (see pipeline.is_in_allowed_countries).
   countries: ["US"]
 
-  # Preferred places — a PREFERENCE, never a filter. These earn full marks on
+  # Preferred places: a PREFERENCE, never a filter. These earn full marks on
   # location_fit, so they outrank an equivalent role elsewhere on the capped
   # shortlist, and anything else inside an allowed country is labelled, not
   # hidden.
@@ -73,13 +98,6 @@ targeting:
 
 # ---- Hard constraints the agent must respect ----
 constraints:
-  titles:                      # role titles to target
-    - "Director of Product"
-    - "Head of Product"
-    - "VP Product"
-  # The built-in title filter only passes Director and above (see README,
-  # "The one opinion in the code"). Listing a more junior title here does
-  # not make the agent search for it.
   seniority: ["director", "head", "vp"]
   industries_include: ["developer tools", "AI infrastructure", "B2B SaaS", "data"]
   industries_exclude: ["gambling", "adtech", "defense"]
@@ -149,9 +167,9 @@ search:
   # Max roles to surface per run.
   max_results_per_run: 10
   # Cost control: search only this many angles per run instead of all of them
-  # (each angle is its own paid web-search call — the dominant cost of a run).
+  # (each angle is its own paid web-search call, the dominant cost of a run).
   # Angles rotate by a persisted run counter, so the full set is still covered
-  # every few RUNS (not necessarily days — depends on how often this is
+  # every few RUNS (not necessarily days: depends on how often this is
   # actually triggered). Set to 0 to search every angle every run (more
   # thorough, costlier).
   angles_per_run: 3

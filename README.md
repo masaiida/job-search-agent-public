@@ -39,6 +39,13 @@ gitignored so you can't commit it by accident; once your copy is private, add
 it on purpose with `git add -f config/profile.yaml`. Private first, profile
 second. Deleting a file later does not remove it from git history.
 
+**Your own API key, and your own bill.** This repo contains no API key and
+never will. Every workflow reads `ANTHROPIC_API_KEY` from the secrets of the
+repo it runs in, and GitHub never copies secrets into a repo made from a
+template. So your copy does nothing that costs money until you add your own
+key in step 4, and every run after that is billed to your Anthropic account.
+None of the workflows run in the shared template itself.
+
 **Cost.** Roughly **$2 to $4 of Anthropic API credit per weekly run** once you
 have a real board list, plus Anthropic's web-search fees. Each run prints its
 own cost estimate at the end of the log.
@@ -109,8 +116,17 @@ exactly like a company with no openings.
 
 ### 4. Add your API key
 
-Repo → **Settings → Secrets and variables → Actions → New repository secret**.
-Name `ANTHROPIC_API_KEY`, value your `sk-ant-…` key.
+Create a key in your own Anthropic account at console.anthropic.com, and set a
+monthly spend limit there while you're at it. Then, in your copy: **Settings →
+Secrets and variables → Actions → New repository secret**. Name
+`ANTHROPIC_API_KEY`, value your `sk-ant-…` key.
+
+Until the secret exists, each run stops at a one-token preflight check and
+opens an issue saying the key is missing or unusable. Nothing is spent.
+
+If you make your copy public, only you and your collaborators can trigger the
+workflows that use the key. Commenting on an issue doesn't count unless the
+commenter has write access.
 
 ### 5. Run it once by hand
 

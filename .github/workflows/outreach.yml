@@ -16,9 +16,14 @@ jobs:
     # Only run when:
     #   1. The comment starts with "Applied" (case-insensitive)
     #   2. The issue carries the job-match label
+    #   3. The commenter can write to this repo. Anyone can comment on a
+    #      public repo's issues, and this job spends the repo owner's API key.
+    #   4. This is not the shared template itself (it has no key of its own).
     if: |
       startsWith(github.event.comment.body, 'Applied') &&
-      contains(github.event.issue.labels.*.name, 'job-match')
+      contains(github.event.issue.labels.*.name, 'job-match') &&
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association) &&
+      github.event.repository.is_template != true
     runs-on: ubuntu-latest
     # find_contacts() runs 3 PARALLEL web-search calls (hiring manager,
     # recruiter, warm-path), each able to legitimately take up to the LLM

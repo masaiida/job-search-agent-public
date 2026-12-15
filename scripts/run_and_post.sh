@@ -72,7 +72,7 @@ import os, sys
 try:
     import anthropic
     anthropic.Anthropic(
-        api_key=os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_API")
+        api_key=os.environ.get("ANTHROPIC_API_KEY")
     ).messages.create(
         model=os.environ.get("JOB_AGENT_MODEL", "claude-sonnet-4-6"),
         max_tokens=1, messages=[{"role": "user", "content": "ping"}],

@@ -31,7 +31,7 @@ class Role:
     relevance_score: int = 0
     rationale: str = ""
     # Per-criterion points behind relevance_score, e.g.
-    # {"seniority_fit": 20, "domain_fit": 25, ...}. Kept so a score is always
+    # {"<your component>": 20, ...}. Kept so a score is always
     # explainable — "disqualified for scoring 44" is useless without showing
     # which criteria lost the points.
     score_breakdown: dict[str, int] = field(default_factory=dict)

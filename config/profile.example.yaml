@@ -73,17 +73,13 @@ targeting:
     functions: ["product"]
     exclude: ["associate", "assistant", "intern", "marketing", "design", "operations"]
 
-  # Product areas / sectors that count as a domain match. Fed into the search
-  # prompts AND the domain_fit component of the scoring rubric.
+  # Product areas / sectors you are after. Fed into the search prompts, and
+  # available to your rubric as {domains}.
   domains:
     - "developer tools"
     - "AI infrastructure"
     - "platform engineering"
     - "observability"
-  # What earns FULL marks on domain_fit, in your words.
-  domain_full_marks: "owning a developer-facing platform or AI infrastructure product end to end"
-  # What earns PARTIAL marks: adjacent but not the bullseye.
-  domain_adjacent: "internal platform teams, CI/CD tooling, data infrastructure"
 
   # Country filter. Roles outside these are DROPPED. Leave empty for no filter.
   # Only "US" has a built-in location vocabulary; any other code filters
@@ -114,56 +110,68 @@ already_applied: []
 # already_applied:
 #   - "Globex — Director of Product, Developer Platform (Remote)"
 
-# ---- SCORING: how a role earns its 0-100. Design this yourself. ----
+# ---- SCORING: how a role earns its 0-100. Required. ----
 #
-# Leave it out and a neutral fallback applies (see README, "Your scoring
-# rubric"): it judges level, area, ownership, location and company against
-# what you wrote above, and has no view of its own on what a good job is.
-#
-# To use your own, uncomment the block below and rewrite it. Rules:
+# The template has no rubric of its own: the run stops until you write one.
+# Score on whatever decides a job for you (level, function, product area,
+# location, comp, company stage, team, anything) and weight it how you like.
 #   - key: lowercase letters, digits and underscores. Shown in every score.
 #   - points: whole numbers that add up to exactly 100.
 #   - guidance: tell the scorer what full marks and zero look like. You can
-#     write {domains}, {domain_full_marks}, {domain_adjacent} or {preferred}
-#     to reuse what you put under `targeting:`.
+#     write {titles}, {domains} or {preferred} to reuse what you put under
+#     `targeting:`.
 #   - must_have: true means a 0 here drops the role whatever its total.
 #     Use it for the things no score elsewhere should be able to make up for.
 #
-# The example below is the fictional Jane Doe's. Replace all of it.
+# Expect to rewrite this after your first few runs. The run log prints every
+# role's score per component, so you can see which line is too generous or
+# too harsh. See README, "Refine after every run".
 #
-# scoring:
-#   rubric:
-#     - key: product_area
-#       points: 35
-#       must_have: true
-#       guidance: >
-#         Does the role own a product in {domains}? Full marks for
-#         {domain_full_marks}. Partial for {domain_adjacent}. 0 when the
-#         product has nothing to do with developers or infrastructure.
-#     - key: level
-#       points: 25
-#       must_have: true
-#       guidance: >
-#         Senior Director, Head of Product or VP earns full marks. Director
-#         earns partial. 0 for anything below Director.
-#     - key: technical_depth
-#       points: 20
-#       guidance: >
-#         Does the role reward a former engineer? Full marks when the users
-#         are developers and the PM is expected to go deep on architecture.
-#     - key: location
-#       points: 10
-#       guidance: >
-#         {preferred} earns full marks. Elsewhere in the US earns a third.
-#     - key: stage
-#       points: 10
-#       guidance: >
-#         Series B to D earns full marks. Earlier or public earns partial.
+# Everything below is the fictional Jane Doe's. Replace all of it.
+scoring:
+  rubric:
+    - key: product_area
+      points: 30
+      must_have: true
+      guidance: >
+        Does the role own a product in {domains}? Full marks for owning a
+        developer-facing platform or AI infrastructure product end to end.
+        Partial for internal platform teams or CI/CD tooling. 0 when the
+        product has nothing to do with developers or infrastructure.
+    - key: level
+      points: 25
+      must_have: true
+      guidance: >
+        Senior Director, Head of Product or VP earns full marks. Director
+        earns partial. 0 for anything below Director, or a senior title
+        outside product.
+    - key: comp
+      points: 15
+      guidance: >
+        Full marks when a posted base salary range reaches $220k or more.
+        Partial when no range is posted. 0 when the top of the range is
+        under $180k.
+    - key: technical_depth
+      points: 10
+      guidance: >
+        Full marks when the users are developers and the role expects deep
+        technical judgement. Low for a purely commercial remit.
+    - key: location
+      points: 10
+      guidance: >
+        {preferred} earns full marks. Elsewhere in the US earns a third.
+    - key: stage
+      points: 10
+      guidance: >
+        Series B to D earns full marks. Earlier or public earns partial.
 
 # ---- Tuning ----
 search:
   # Roles scoring at/above this (0-100) are surfaced for your approval.
-  min_relevance_score: 70
+  # Leave it at 0 for your first runs: every scored role is surfaced (up to
+  # max_results_per_run), so you can see where real matches land before you
+  # pick a bar.
+  min_relevance_score: 0
   # Max roles to surface per run.
   max_results_per_run: 10
   # Cost control: search only this many angles per run instead of all of them

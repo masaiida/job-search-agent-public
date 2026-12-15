@@ -391,16 +391,3 @@ def test_still_rejects_what_it_always_rejected():
               "Senior Partner Consultant, SI Programs", "Art Director, Performance",
               "Creative Director"):
         assert boards.is_target_title(t, LEADERSHIP) is False, t
-
-
-def test_scoring_rubric_tells_the_model_not_to_dock_fractional_roles():
-    """A fractional role scoring scope_ownership 0 is now disqualified
-    outright by the hard gate, so the rubric must be explicit."""
-    import sys
-    from pathlib import Path
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-    from job_agent import matching
-    text = " ".join(d for _, _, d in matching.RUBRIC).lower()
-    assert "fractional" in text and "interim" in text
-    seniority = dict((k, d) for k, _, d in matching.RUBRIC)["seniority_fit"].lower()
-    assert "not its hours or duration" in seniority

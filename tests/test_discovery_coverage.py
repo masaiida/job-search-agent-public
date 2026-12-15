@@ -69,33 +69,24 @@ def test_an_empty_registry_is_a_supported_state_not_a_crash():
     assert boards.crawl(reg, timeout=1.0) == []
 
 
-# ── 3. domain_fit must score the role, not the employer ─────────────────────
+# ── 3. the template ships no rubric ─────────────────────────────────────────
 
-def test_domain_fit_scores_the_role_not_the_employers_industry():
-    desc = {k: d for k, _, d in matching.RUBRIC}["domain_fit"]
-    low = desc.lower()
-    assert "product area first" in low
-    # The employer's industry must not override the role's product area.
-    assert "the employer's industry does not have to match" in low \
-        or "do not mark it down for the employer not being classified" in low
-    # And the rubric must be sector-free: the sectors come from the profile.
-    assert "{domains}" in matching._DEFAULT_RUBRIC[1][2]
-    # And the inverse: an off-area role at a famous company in the target
-    # industry is NOT a match.
-    assert "scores low" in low
+def test_there_is_no_built_in_rubric():
+    """Scoring logic is the user's to write. A profile without a rubric must
+    stop the run, not quietly score against someone else's idea of a fit."""
+    import pytest
+    assert not hasattr(matching, "_DEFAULT_RUBRIC")
+    assert not hasattr(matching, "RUBRIC")
+    with pytest.raises(matching.RubricError, match="No scoring rubric"):
+        matching.rubric({})
+    assert matching.must_haves({}) == ()
 
 
-def test_domain_fit_no_longer_keys_on_industry_alone():
-    desc = {k: d for k, _, d in matching.RUBRIC}["domain_fit"]
-    assert "Near 0 for unrelated industries" not in desc
-
-
-def test_no_sector_is_hardcoded_anywhere_in_the_rubric_or_prompts():
+def test_no_sector_is_hardcoded_anywhere_in_the_prompts():
     """The whole point: this repo ships no opinion about which industry you
     are hunting. That comes from `targeting:` in your profile."""
     from job_agent import discovery
-    blob = " ".join(d for _, _, d, _ in matching._DEFAULT_RUBRIC).lower()
-    blob += (discovery._HARVEST_PROMPT + discovery._TITLE_FIRST_PROMPT).lower()
+    blob = (discovery._HARVEST_PROMPT + discovery._TITLE_FIRST_PROMPT).lower()
     sectors = ("fintech", "payments", "lending", "insurtech", "edtech",
                "healthtech", "biotech", "crypto", "gaming", "adtech")
     places = ("austin", "seattle", "new york", "san francisco", "chicago",

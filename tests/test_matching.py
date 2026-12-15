@@ -10,6 +10,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _rubric_fixture import RUBRIC_PROFILE, SETTINGS  # noqa: E402
 
 from job_agent import matching  # noqa: E402
 from job_agent.llm import LLM  # noqa: E402
@@ -17,6 +19,8 @@ from job_agent.models import Role  # noqa: E402
 
 
 class _FakeLLM:
+    settings = SETTINGS
+
     def __init__(self, payload):
         self.payload = payload
         self.prompt = None
@@ -37,14 +41,14 @@ def _role(title="Head of Product, Logistics", desc="Own the logistics P&L."):
 
 
 def test_rubric_weights_sum_to_100():
-    assert sum(w for _, w, _ in matching.RUBRIC) == 100
+    assert sum(w for _, w, _ in matching.rubric(RUBRIC_PROFILE)) == 100
 
 
 def test_prompt_contains_the_rubric_and_the_description():
     llm = _FakeLLM([{"seniority_fit": 25, "domain_fit": 30, "scope_ownership": 20,
                      "location_fit": 15, "company_fit": 10, "rationale": "x"}])
     matching.score_roles(llm, [_role()])
-    for key, weight, _ in matching.RUBRIC:
+    for key, weight, _ in matching.rubric(RUBRIC_PROFILE):
         assert f"{key} (0-{weight})" in llm.prompt
     assert "Own the logistics P&L." in llm.prompt
 
@@ -76,7 +80,7 @@ def test_format_breakdown_is_readable_and_shows_denominators():
     llm = _FakeLLM([{"seniority_fit": 25, "domain_fit": 15, "scope_ownership": 10,
                      "location_fit": 15, "company_fit": 5, "rationale": ""}])
     role = matching.score_roles(llm, [_role()])[0]
-    out = matching.format_breakdown(role)
+    out = matching.format_breakdown(role, RUBRIC_PROFILE)
     assert "seniority_fit 25/25" in out
     assert "domain_fit 15/30" in out
     assert "company_fit 5/10" in out
@@ -116,6 +120,8 @@ def test_empty_roles_is_noop():
 
 class _Recorder:
     """Counts calls and returns a canned response per call."""
+
+    settings = SETTINGS
 
     def __init__(self, responses):
         self._responses = list(responses)
@@ -172,6 +178,8 @@ def test_an_empty_response_no_longer_crashes_the_run():
 
 def test_a_raising_model_call_does_not_crash_the_run():
     class _Boom:
+        settings = SETTINGS
+
         def complete(self, *a, **k):
             raise RuntimeError("overloaded")
         extract_json = staticmethod(LLM.extract_json)
@@ -196,7 +204,7 @@ def test_an_unscorable_role_is_never_hard_gated():
     llm = _Recorder([""])
     out = matching.score_roles(llm, _roles(3))
     assert all(r.score_breakdown == {} for r in out)
-    kept, gated = gate_hard_requirements(out)
+    kept, gated = gate_hard_requirements(out, RUBRIC_PROFILE)
     assert len(kept) == 3 and gated == []
 
 

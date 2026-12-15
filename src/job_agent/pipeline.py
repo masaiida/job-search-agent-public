@@ -256,10 +256,9 @@ def suppress_already_applied(roles, index) -> tuple[list, int]:
 
 
 # Which components are must-haves is the user's call: `must_have: true` on a
-# component of `scoring.rubric`. The fallback rubric gates on level, area and
-# ownership. Area joined the other two after a role scored 50 with domain_fit
-# 0/30 and still cleared the bar on the rest: right level, right shape,
-# entirely the wrong product area. The scoring prompt tells the model a 0 on a
+# component of `scoring.rubric`. Why it exists: a role once scored 50 with 0
+# on product area and still cleared the bar on the rest: right level, right
+# shape, entirely the wrong area. The scoring prompt tells the model a 0 on a
 # must-have disqualifies, so it gives partial credit when unsure.
 
 
@@ -363,7 +362,7 @@ def _role_issue(role: Role, profile: dict | None = None) -> tuple[str, str]:
         "When you're done, **comment your decision and close this issue** so the "
         "agent learns from it:\n"
         "- `Applied`\n"
-        "- `Rejected — reason: <comp / scope / seniority / location / ...>`\n"
+        "- `Rejected — reason: <why, in your own words>`\n"
         f"\n<!-- job-agent fp:{role.fingerprint} -->\n"
     )
     return title, body
@@ -405,10 +404,31 @@ def _maybe_write_digest(settings: Settings, roles) -> None:
     print(f"  wrote digest to {path}")
 
 
+def profile_problem(profile: dict) -> str:
+    """Why this profile cannot drive a run, or "" if it can.
+
+    Checked before anything paid runs. The template holds no search logic of
+    its own, so a profile that is still the shipped example, or that has no
+    rubric, would be searching on someone else's terms or on none.
+    """
+    email = str((profile.get("identity") or {}).get("email") or "")
+    if email.lower().endswith("@example.com"):
+        return ("config/profile.yaml is still the fictional example (its email "
+                "is an @example.com address). Replace it with your own details, "
+                "targeting and scoring rubric before running.")
+    try:
+        matching.rubric(profile)
+    except matching.RubricError as e:
+        return str(e)
+    return ""
+
+
 def run(settings: Settings, *, do_outreach: bool = True, dry_run: bool = False) -> None:
-    # Check the rubric before anything paid runs: a typo in `scoring.rubric`
-    # should cost nothing, not a week's web searches.
-    matching.rubric(settings.profile)
+    # A typo in `scoring.rubric` should cost nothing, not a week's searches.
+    problem = profile_problem(settings.profile)
+    if problem:
+        print(f"✗ Not running: {problem}")
+        raise SystemExit(2)
 
     llm = LLM(settings)
     store = Store(settings.db_path)

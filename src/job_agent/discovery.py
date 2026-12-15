@@ -151,18 +151,10 @@ employer: they are real open roles.
 Do not limit yourself to one exact title. Close variants of the titles above
 (the same level and function under a different name) are IN SCOPE.
 
-THE EMPLOYER'S INDUSTRY DOES NOT HAVE TO MATCH. A role owning one of the
-target product areas inside a company from a different industry — vertical
-software for a trade, healthcare, construction, retail, logistics — is exactly
-in scope, and it is the easiest kind of role to miss when you search by
-industry. Search for the PRODUCT AREA as well as the sector: combine the
-target areas with the titles above and run those queries against companies
-generally, not only companies classified in the target industry.
-
-EMPLOYMENT TYPE IS NOT A FILTER unless the profile says it is. Fractional,
-interim, contract and part-time versions of these roles are IN SCOPE and
-worth searching for explicitly. Judge level by the scope of the mandate, not
-its hours or duration.
+Do not judge fit here. Every role you return is scored later against this
+person's own rubric, so over-include rather than guess what they would reject.
+Search by the role's own area as well as by the employer's industry: a role in
+a target area at a company from another industry is easy to miss otherwise.
 
 Hard constraints: the roles are {titles}; the product areas are {domains}
 (construed broadly); respect excluded companies. {location_rule}
@@ -207,19 +199,10 @@ don't name the employer: they are real open roles.
 Do not limit yourself to one exact title. Close variants of the titles above
 (the same level and function under a different name) are IN SCOPE.
 
-THE EMPLOYER'S INDUSTRY DOES NOT HAVE TO MATCH. A role owning one of the
-target product areas inside a company from a different industry — vertical
-software for a trade, healthcare, construction, retail, logistics — is exactly
-in scope, and it is the easiest kind of role to miss when you search by
-industry. Search for the PRODUCT AREA as well as the sector: combine the
-target areas with the titles above and run those queries against companies
-generally, not only companies classified in the target industry.
-
-EMPLOYMENT TYPE IS NOT A FILTER unless the profile says it is. Fractional,
-interim, contract and part-time versions of these roles are IN SCOPE. Run
-these searches too:
-  (fractional OR interim OR contract) {title_query} ({domains})
-Judge level by the scope of the mandate, not its hours or duration.
+Do not judge fit here. Every role you return is scored later against this
+person's own rubric, so over-include rather than guess what they would reject.
+Search by the role's own area as well as by the employer's industry: a role in
+a target area at a company from another industry is easy to miss otherwise.
 
 Hard constraints: the roles are {titles}; the product areas are {domains}
 (construed broadly); respect excluded companies. {location_rule}

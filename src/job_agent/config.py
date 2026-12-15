@@ -54,7 +54,7 @@ class Settings:
 
     @property
     def min_relevance_score(self) -> int:
-        return int(self.profile.get("search", {}).get("min_relevance_score", 70))
+        return int(self.profile.get("search", {}).get("min_relevance_score", 0))
 
     @property
     def max_results_per_run(self) -> int:

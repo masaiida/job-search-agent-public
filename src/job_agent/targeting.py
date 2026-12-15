@@ -92,16 +92,6 @@ def location_rule(profile: dict[str, Any]) -> str:
             f"{allowed}. Report the location accurately — it is filtered on.")
 
 
-def domain_full_marks(profile: dict[str, Any]) -> str:
-    return _text(profile, "domain_full_marks",
-                 "a role that owns one of those product areas end to end")
-
-
-def domain_adjacent(profile: dict[str, Any]) -> str:
-    return _text(profile, "domain_adjacent",
-                 "infrastructure or tooling adjacent to those product areas")
-
-
 def titles(profile: dict[str, Any]) -> list[str]:
     """The job titles this person is searching for. May be empty.
 

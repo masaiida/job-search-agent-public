@@ -11,6 +11,8 @@ from pathlib import Path
 import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _rubric_fixture import RUBRIC_PROFILE, SETTINGS  # noqa: E402
 
 from job_agent import verify  # noqa: E402
 
@@ -587,7 +589,7 @@ def test_creative_director_is_gated_despite_its_total():
     r = _scored("veridian", "Creative Director", seniority_fit=0, domain_fit=2,
                 scope_ownership=0, location_fit=15, company_fit=7)
     assert r.relevance_score == 24          # all of it from location/company
-    kept, gated = gate_hard_requirements([r])
+    kept, gated = gate_hard_requirements([r], RUBRIC_PROFILE)
     assert kept == []
     assert gated[0][1] == "seniority_fit 0 and scope_ownership 0"
 
@@ -605,7 +607,7 @@ def test_every_zero_seniority_role_from_that_run_is_gated():
         _scored("bluth", "Art Director, Performance", seniority_fit=0,
                 domain_fit=3, scope_ownership=0, location_fit=15, company_fit=7),
     ]
-    kept, gated = gate_hard_requirements(roles)
+    kept, gated = gate_hard_requirements(roles, RUBRIC_PROFILE)
     assert kept == [] and len(gated) == 4
 
 
@@ -617,7 +619,7 @@ def test_the_real_roles_from_that_run_survive_the_gate():
     umbrella = _scored("umbrella", "VP, Commercialization", seniority_fit=8,
                         domain_fit=15, scope_ownership=8, location_fit=15,
                         company_fit=7)
-    kept, gated = gate_hard_requirements([initech, umbrella])
+    kept, gated = gate_hard_requirements([initech, umbrella], RUBRIC_PROFILE)
     assert kept == [initech, umbrella]   # a low score is not a zero
     assert gated == []
 
@@ -629,13 +631,13 @@ def test_domain_zero_alone_is_enough_to_gate():
     r = _scored("acme", "VP Product, Internal Tools", seniority_fit=25,
                 domain_fit=0, scope_ownership=15, location_fit=5, company_fit=5)
     assert r.relevance_score == 50
-    kept, gated = gate_hard_requirements([r])
+    kept, gated = gate_hard_requirements([r], RUBRIC_PROFILE)
     assert kept == [] and gated[0][1] == "domain_fit 0"
 
 
 def test_the_scoring_prompt_says_which_zeros_disqualify():
     from job_agent import matching
-    prompt = matching.build_prompt({}, "[]")
+    prompt = matching.build_prompt(RUBRIC_PROFILE, "[]")
     assert "seniority_fit, domain_fit or scope_ownership DISQUALIFIES" in prompt
 
 
@@ -644,7 +646,7 @@ def test_scope_zero_alone_is_enough_to_gate():
     r = _scored("acme", "VP of Something", seniority_fit=25, domain_fit=30,
                 scope_ownership=0, location_fit=15, company_fit=10)
     assert r.relevance_score == 80
-    kept, gated = gate_hard_requirements([r])
+    kept, gated = gate_hard_requirements([r], RUBRIC_PROFILE)
     assert kept == [] and gated[0][1] == "scope_ownership 0"
 
 
@@ -655,5 +657,5 @@ def test_a_role_with_no_breakdown_is_never_gated():
     from job_agent.pipeline import gate_hard_requirements
     r = Role(company="acme", title="VP Product", apply_url="https://x/1")
     r.relevance_score = 70
-    kept, gated = gate_hard_requirements([r])
+    kept, gated = gate_hard_requirements([r], RUBRIC_PROFILE)
     assert kept == [r] and gated == []

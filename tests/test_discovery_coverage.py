@@ -76,7 +76,7 @@ def test_domain_fit_scores_the_role_not_the_employers_industry():
     assert "the employer's industry does not have to match" in low \
         or "do not mark it down for the employer not being classified" in low
     # And the rubric must be sector-free: the sectors come from the profile.
-    assert "{domains}" in matching._RUBRIC_TEMPLATE[1][2]
+    assert "{domains}" in matching._DEFAULT_RUBRIC[1][2]
     # And the inverse: an off-area role at a famous company in the target
     # industry is NOT a match.
     assert "scores low" in low
@@ -91,7 +91,7 @@ def test_no_sector_is_hardcoded_anywhere_in_the_rubric_or_prompts():
     """The whole point: this repo ships no opinion about which industry you
     are hunting. That comes from `targeting:` in your profile."""
     from job_agent import discovery
-    blob = " ".join(d for _, _, d in matching._RUBRIC_TEMPLATE).lower()
+    blob = " ".join(d for _, _, d, _ in matching._DEFAULT_RUBRIC).lower()
     blob += (discovery._HARVEST_PROMPT + discovery._TITLE_FIRST_PROMPT).lower()
     sectors = ("fintech", "payments", "lending", "insurtech", "edtech",
                "healthtech", "biotech", "crypto", "gaming", "adtech")

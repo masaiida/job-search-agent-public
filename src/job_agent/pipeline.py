@@ -255,11 +255,12 @@ def suppress_already_applied(roles, index) -> tuple[list, int]:
     return kept, dropped
 
 
-# domain_fit joined seniority and scope after a role scored 50 with domain_fit
-# 0/30 and still cleared the bar on seniority and scope alone: right level,
-# right shape, entirely the wrong product area. The scoring prompt tells the
-# model a 0 here disqualifies, so it gives partial credit when unsure.
-_HARD_REQUIREMENTS = ("seniority_fit", "domain_fit", "scope_ownership")
+# Which components are must-haves is the user's call: `must_have: true` on a
+# component of `scoring.rubric`. The fallback rubric gates on level, area and
+# ownership. Area joined the other two after a role scored 50 with domain_fit
+# 0/30 and still cleared the bar on the rest: right level, right shape,
+# entirely the wrong product area. The scoring prompt tells the model a 0 on a
+# must-have disqualifies, so it gives partial credit when unsure.
 
 
 # The one drop reason definitive enough to blacklist a posting on. It is two
@@ -319,25 +320,24 @@ def remember_dead_postings(store, dropped) -> int:
     return n
 
 
-def gate_hard_requirements(roles):
-    """Split roles into (kept, [(role, why), …]) on the three non-negotiables.
+def gate_hard_requirements(roles, profile: dict | None = None):
+    """Split roles into (kept, [(role, why), …]) on the rubric's must-haves.
 
     Scoring is a weighted sum, so a role can bank points in the categories
     that do not matter and arrive at a respectable total while failing one
     that does. A "Creative Director" scored 24 with seniority_fit
     0/25 and scope_ownership 0/20 — the 24 came from location (15/15) and
-    trajectory (7/10). Eight such roles were scored in a single run: Head of
-    Media, Director of Events, two compliance-investigations roles, an Art
-    Director, a Creative Director. None is a product or GM role, and no total should be able to rescue one.
+    company (7/10). Eight such roles were scored in a single run, none of them
+    the job being searched for, and no total should be able to rescue one.
 
-    A 0 means the scorer positively judged the role to be below Director, or
-    not a product/GM role, or in an unrelated product area, or to carry no
-    real ownership — not that it was unsure. Every gated role is printed with its breakdown, so a wrong 0 is
-    visible in the log rather than disappearing silently.
+    A 0 on a must-have means the scorer positively judged the role to fail it,
+    not that it was unsure. Every gated role is printed with its breakdown, so
+    a wrong 0 is visible in the log rather than disappearing silently.
     """
+    musts = matching.must_haves(profile)
     kept, gated = [], []
     for r in roles:
-        failed = [k for k in _HARD_REQUIREMENTS
+        failed = [k for k in musts
                   if (r.score_breakdown or {}).get(k) == 0]
         if failed:
             gated.append((r, " and ".join(f"{k} 0" for k in failed)))
@@ -346,12 +346,12 @@ def gate_hard_requirements(roles):
     return kept, gated
 
 
-def _role_issue(role: Role) -> tuple[str, str]:
+def _role_issue(role: Role, profile: dict | None = None) -> tuple[str, str]:
     """Build the (title, body) for a per-role GitHub issue."""
     title = f"[{role.relevance_score}] {role.title} @ {role.company}"
     body = (
         f"**Fit score: {role.relevance_score} / 100**\n\n"
-        + (f"**How that score was reached:** {matching.format_breakdown(role)}\n\n"
+        + (f"**How that score was reached:** {matching.format_breakdown(role, profile)}\n\n"
            if role.score_breakdown else "")
         + f"**Why:** {role.rationale}\n\n"
         f"- **Location:** {role.location or 'n/a'}\n"
@@ -382,7 +382,7 @@ def _write_issue_files(settings: Settings, roles: list[Role]) -> None:
         return
     os.makedirs(out_dir, exist_ok=True)
     for i, role in enumerate(roles, 1):
-        title, body = _role_issue(role)
+        title, body = _role_issue(role, settings.profile)
         with open(os.path.join(out_dir, f"issue_{i:03d}.md"), "w", encoding="utf-8") as f:
             f.write(title + "\n" + body)
     print(f"  wrote {len(roles)} issue file(s) to {out_dir}/")
@@ -406,6 +406,10 @@ def _maybe_write_digest(settings: Settings, roles) -> None:
 
 
 def run(settings: Settings, *, do_outreach: bool = True, dry_run: bool = False) -> None:
+    # Check the rubric before anything paid runs: a typo in `scoring.rubric`
+    # should cost nothing, not a week's web searches.
+    matching.rubric(settings.profile)
+
     llm = LLM(settings)
     store = Store(settings.db_path)
 
@@ -477,13 +481,13 @@ def run(settings: Settings, *, do_outreach: bool = True, dry_run: bool = False) 
     # way to tell whether the candidates scored 44 or 12.
     for r in roles[:15]:
         print(f"    scored [{r.relevance_score:>3}] {r.title} @ {r.company}")
-        detail = matching.format_breakdown(r)
+        detail = matching.format_breakdown(r, settings.profile)
         if detail:
             print(f"           {detail}")
     if len(roles) > 15:
         print(f"    … and {len(roles) - 15} more")
 
-    roles, gated = gate_hard_requirements(roles)
+    roles, gated = gate_hard_requirements(roles, settings.profile)
     for r, why in gated:
         print(f"    gated [{r.relevance_score:>3}] {r.title} @ {r.company} — {why}")
     if gated:

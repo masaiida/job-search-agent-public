@@ -585,8 +585,8 @@ def _scored(company, title, **components):
 def test_creative_director_is_gated_despite_its_total():
     from job_agent.pipeline import gate_hard_requirements
     r = _scored("veridian", "Creative Director", seniority_fit=0, domain_fit=2,
-                scope_ownership=0, location_fit=15, trajectory=7)
-    assert r.relevance_score == 24          # all of it from location/trajectory
+                scope_ownership=0, location_fit=15, company_fit=7)
+    assert r.relevance_score == 24          # all of it from location/company
     kept, gated = gate_hard_requirements([r])
     assert kept == []
     assert gated[0][1] == "seniority_fit 0 and scope_ownership 0"
@@ -596,14 +596,14 @@ def test_every_zero_seniority_role_from_that_run_is_gated():
     from job_agent.pipeline import gate_hard_requirements
     roles = [
         _scored("umbrella", "Director, Professional Services", seniority_fit=0,
-                domain_fit=8, scope_ownership=5, location_fit=15, trajectory=7),
+                domain_fit=8, scope_ownership=5, location_fit=15, company_fit=7),
         _scored("hooli", "Head of Media", seniority_fit=0, domain_fit=5,
-                scope_ownership=0, location_fit=15, trajectory=8),
+                scope_ownership=0, location_fit=15, company_fit=8),
         _scored("vehement", "Director, Compliance Program Owner and Advisor",
                 seniority_fit=0, domain_fit=5, scope_ownership=0,
-                location_fit=15, trajectory=7),
+                location_fit=15, company_fit=7),
         _scored("bluth", "Art Director, Performance", seniority_fit=0,
-                domain_fit=3, scope_ownership=0, location_fit=15, trajectory=7),
+                domain_fit=3, scope_ownership=0, location_fit=15, company_fit=7),
     ]
     kept, gated = gate_hard_requirements(roles)
     assert kept == [] and len(gated) == 4
@@ -613,10 +613,10 @@ def test_the_real_roles_from_that_run_survive_the_gate():
     from job_agent.pipeline import gate_hard_requirements
     initech = _scored("initech", "Vice President, Product (Logistics Platform)",
                         seniority_fit=25, domain_fit=30, scope_ownership=18,
-                        location_fit=15, trajectory=8)
+                        location_fit=15, company_fit=8)
     umbrella = _scored("umbrella", "VP, Commercialization", seniority_fit=8,
                         domain_fit=15, scope_ownership=8, location_fit=15,
-                        trajectory=7)
+                        company_fit=7)
     kept, gated = gate_hard_requirements([initech, umbrella])
     assert kept == [initech, umbrella]   # a low score is not a zero
     assert gated == []
@@ -627,7 +627,7 @@ def test_domain_zero_alone_is_enough_to_gate():
     with domain_fit 0/30 and cleared the bar on seniority and scope alone."""
     from job_agent.pipeline import gate_hard_requirements
     r = _scored("acme", "VP Product, Internal Tools", seniority_fit=25,
-                domain_fit=0, scope_ownership=15, location_fit=5, trajectory=5)
+                domain_fit=0, scope_ownership=15, location_fit=5, company_fit=5)
     assert r.relevance_score == 50
     kept, gated = gate_hard_requirements([r])
     assert kept == [] and gated[0][1] == "domain_fit 0"
@@ -635,13 +635,14 @@ def test_domain_zero_alone_is_enough_to_gate():
 
 def test_the_scoring_prompt_says_which_zeros_disqualify():
     from job_agent import matching
-    assert "seniority_fit, domain_fit or scope_ownership DISQUALIFIES" in matching._PROMPT
+    prompt = matching.build_prompt({}, "[]")
+    assert "seniority_fit, domain_fit or scope_ownership DISQUALIFIES" in prompt
 
 
 def test_scope_zero_alone_is_enough_to_gate():
     from job_agent.pipeline import gate_hard_requirements
     r = _scored("acme", "VP of Something", seniority_fit=25, domain_fit=30,
-                scope_ownership=0, location_fit=15, trajectory=10)
+                scope_ownership=0, location_fit=15, company_fit=10)
     assert r.relevance_score == 80
     kept, gated = gate_hard_requirements([r])
     assert kept == [] and gated[0][1] == "scope_ownership 0"

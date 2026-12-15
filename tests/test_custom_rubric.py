@@ -44,7 +44,7 @@ def _role():
                 apply_url="https://example.com/jobs/1", description="x")
 
 
-def test_custom_rubric_replaces_the_fallback():
+def test_custom_rubric_is_what_gets_scored():
     keys = [k for k, _, _ in matching.rubric(PROFILE)]
     assert keys == ["craft", "team", "commute"]
     assert "fleet tracking" in matching.rubric(PROFILE)[0][2]
@@ -96,21 +96,32 @@ def test_a_malformed_rubric_fails_loudly(rubric, msg):
         matching.rubric({"scoring": {"rubric": rubric}})
 
 
-def test_blank_scoring_falls_back():
+def test_blank_scoring_stops_the_run_instead_of_falling_back():
     for prof in ({}, {"scoring": None}, {"scoring": {"rubric": []}}):
-        assert matching.rubric(prof) == matching.RUBRIC
+        with pytest.raises(matching.RubricError, match="No scoring rubric"):
+            matching.rubric(prof)
+        assert matching.has_rubric(prof) is False
 
 
-def test_example_profile_scoring_block_parses_when_uncommented():
-    """The commented example in profile.example.yaml must be valid as shipped."""
+def test_breakdown_without_a_rubric_still_prints():
+    r = _role()
+    r.score_breakdown = {"a": 3}
+    assert matching.format_breakdown(r, {}) == "a 3"
+
+
+def test_the_example_profile_is_a_complete_valid_example():
     import yaml
-    text = (Path(__file__).resolve().parents[1] / "config"
-            / "profile.example.yaml").read_text()
-    start = text.index("# scoring:")
-    block = []
-    for line in text[start:].splitlines():
-        if not line.startswith("#"):
-            break
-        block.append(line[2:] if line.startswith("# ") else line[1:])
-    prof = yaml.safe_load("\n".join(block))
+    prof = yaml.safe_load((Path(__file__).resolve().parents[1] / "config"
+                           / "profile.example.yaml").read_text())
     assert len(matching.rubric(prof)) >= 2
+
+
+def test_the_run_refuses_an_unedited_example_or_a_missing_rubric():
+    import yaml
+    example = yaml.safe_load((Path(__file__).resolve().parents[1] / "config"
+                              / "profile.example.yaml").read_text())
+    assert "fictional example" in pipeline.profile_problem(example)
+    mine = dict(example, identity={"email": "me@mail.test"})
+    assert pipeline.profile_problem(mine) == ""
+    del mine["scoring"]
+    assert "No scoring rubric" in pipeline.profile_problem(mine)

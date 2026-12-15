@@ -1,7 +1,7 @@
 # Job Search Agent
 
-A weekly agent that finds senior product and general-manager roles, scores each
-one against your own profile, checks the posting is really still open, and
+A weekly agent that finds the roles you describe, scores each one against a
+rubric you write, checks the posting is really still open, and
 files every match as a GitHub Issue for you to accept or reject. Your decisions
 feed back into the next run.
 
@@ -18,20 +18,25 @@ nothing out. Everything that describes you lives in files you write:
 | You supply | Where | If you leave it blank |
 |---|---|---|
 | Who you are, your background, what you want next | `config/profile.yaml` (copy it from `config/profile.example.yaml`) | Required. The run skips itself until this file exists. |
-| Product areas or sectors you want | `targeting.domains` in the profile | The scorer judges each role against the `aspirations` text you wrote. |
+| The job titles you want | `targeting.titles` in the profile | Web search looks for whatever your `aspirations` describe. |
+| Which titles from a company board get scored | `targeting.title_filter` | No filter. Every posting on every board is scored, which costs more. |
+| Product areas or sectors you want | `targeting.domains` in the profile | Search leans on the `aspirations` text you wrote. |
 | Countries you will work in | `targeting.countries` | No country filter. Every location is eligible. |
-| Places you prefer | `targeting.preferred_locations` | Nothing is labelled out of scope. Location still scores. |
-| How a role is scored, and what disqualifies it | `scoring.rubric` in the profile | A neutral fallback that judges each role against what you wrote. See [Your scoring rubric](#your-scoring-rubric). |
+| Places you prefer | `targeting.preferred_locations` | Nothing is labelled out of scope. |
+| How a role is scored, and what disqualifies it | `scoring.rubric` in the profile | Required. There is no built-in rubric, so the run stops until you write one. See [Your scoring rubric](#your-scoring-rubric). |
+| The score a role needs to reach you | `search.min_relevance_score` | 0: every scored role is surfaced, best first, up to `max_results_per_run`. |
 | Companies whose boards get read directly | `config/boards.yaml` | Ships empty. Discovery uses web search alone, which is the flakier half. |
 | Search angles | `search.angles` in the profile | Three generic, title-led angles. |
 | Roles you already applied to | `already_applied` in the profile | Nothing extra is suppressed. |
 | Your outreach voice | `_GOLD_EXAMPLE` in `src/job_agent/linkedin.py` | A fictional example. Drafts sound generic until you replace it. |
 
-**One opinion is built into the code, and you should know it.** The title
-filters in `src/job_agent/boards.py` only pass *Director-and-above product or GM
-roles*. This is a senior product-leadership finder. If you want another level or
-another function, edit `_SENIOR`, `_NOT_SENIOR` and `_OFF_FUNCTION` in that file.
-Listing a more junior title in your profile does not change what gets through.
+**No search logic is built in.** Level, function, industry, location, comp:
+none of it is decided by the code. What counts as the right job comes from
+your profile, the titles you search for, the title filter for board reads,
+and the scoring rubric, and you are expected to keep changing those as you
+see results (see [Refine after every run](#refine-after-every-run)). The
+example profile is filled in for a fictional product leader so you can see
+each setting in use. The run refuses to start until you have replaced it.
 
 **Privacy.** Your profile holds your name, contact details, resume and salary
 expectations, and each run commits your application history to `data/` in your
@@ -82,8 +87,9 @@ Or in the browser: **Add file → Create new file**, name it
 edit, and commit. (The browser ignores `.gitignore`, so no `-f` is needed.)
 
 The example explains every field. The ones that matter most are `background`,
-`aspirations` and the `targeting:` block. Be specific: the scorer reads all of
-it.
+`aspirations`, the `targeting:` block and the `scoring:` rubric. Be specific:
+the scorer reads all of it. Your first rubric does not need to be right. It
+needs to exist, and you will tune it once you see what it scores.
 
 ### 3. Add the companies you want watched (strongly recommended)
 
@@ -133,8 +139,9 @@ commenter has write access.
 
 Repo → **Actions → Job search → Run workflow**. A run takes anywhere from a few
 minutes to about an hour, depending on how many boards and angles you have.
-Read the log: it lists every scored role and why, every role disqualified, and
-the run's cost.
+Read the log: it lists every scored role with its score per rubric component,
+every role disqualified and on which must-have, and the run's cost. This is
+what you tune from.
 
 ### 6. Schedule it
 
@@ -160,7 +167,7 @@ the location, and the company's own apply link. For each one, apply or don't,
 then **comment and close the issue**:
 
 - `Applied`
-- `Rejected, reason: comp` (or `scope`, `seniority`, `location`, anything)
+- `Rejected, reason: <why, in your own words>`
 
 The next run reads those comments and feeds them into search and scoring.
 Decided roles never come back. Commenting `Applied` also triggers the
@@ -177,7 +184,8 @@ bar.
 1. **Discover.** Read every board in `config/boards.yaml`, then run the
    web-search angles for companies not on the list. Web search often returns
    job-board links; a second pass resolves those to the employer's own posting.
-2. **Filter.** Keep only Director-and-above product/GM titles. Drop roles
+2. **Filter.** Board reads keep only titles that pass your
+   `targeting.title_filter` (all of them if you set none). Drop roles
    outside `targeting.countries` if you set any. Drop roles you already applied
    to, and anything seen in the last six months (matched on company and title
    *and* on the ATS's own posting id, so a retitled posting doesn't sneak back).
@@ -195,32 +203,46 @@ bar.
 
 ## Your scoring rubric
 
-What makes a role a good fit is yours to decide, so the rubric lives in your
-profile under `scoring.rubric`. Each component has a `key`, some `points`, a
-line of `guidance` telling the scorer what full marks and zero look like, and
-optionally `must_have: true`. Points must add up to 100, so
-`search.min_relevance_score` means the same thing whatever you choose. The
-guidance can reuse your targeting with `{domains}`, `{domain_full_marks}`,
-`{domain_adjacent}` and `{preferred}`. A malformed rubric stops the run
-before anything is spent, with a message saying what to fix.
+The rubric is how a role earns its score, and it is entirely yours. It lives
+in your profile under `scoring.rubric`. Score on whatever decides a job for
+you: level, function, product area, location, comp, company stage, team size,
+anything you can describe. Each component has:
 
-`config/profile.example.yaml` has a worked example for a fictional person,
-commented out. Start from it.
+- `key`: a short name, shown in every score breakdown
+- `points`: how much it is worth. All points add up to 100, so
+  `search.min_relevance_score` means the same thing whatever you choose.
+- `guidance`: what full marks and zero look like, in plain words. `{titles}`,
+  `{domains}` and `{preferred}` pull in what you wrote under `targeting:`.
+- `must_have` (optional): when `true`, a 0 here drops the role whatever its
+  total. Use it for the things nothing else should make up for.
 
-If you leave `scoring:` out, this fallback applies. It holds no view of its
-own on level, function or industry. Each line defers to what your profile
-says:
+The template ships no rubric and no fallback. With no rubric, or a malformed
+one, the run stops before anything is spent and says what to fix.
+`config/profile.example.yaml` has a complete worked example for a fictional
+person to start from.
 
-| Component | Points | Must-have | Judged against |
-|---|---|---|---|
-| `seniority_fit` | 25 | yes | The titles, seniority and aspirations in your profile |
-| `domain_fit` | 30 | yes | Your `targeting.domains`, scoring the role's own area rather than the employer's industry |
-| `scope_ownership` | 20 | yes | The ownership your aspirations ask for and your background shows |
-| `location_fit` | 15 | no | Your preferred places. A preference, not a gate. |
-| `company_fit` | 10 | no | Anything your profile says about stage, size or companies to avoid |
+## Refine after every run
 
-Treat it as a starting point. Most people will get sharper results by
-writing their own after a run or two of reading the scores in the log.
+The first version of your search will be wrong in ways you can only see from
+its results. Treat every run as a chance to tighten it.
+
+1. **Read the log.** Every scored role is printed with its score per
+   component, and every disqualified role with the must-have it failed.
+2. **Decide on the issues.** Comment `Applied` or `Rejected, reason: ...` and
+   close each one. The next run reads these and avoids roles like the ones you
+   rejected.
+3. **Change the logic when a pattern repeats.** A few examples:
+   - Good roles scoring low: find the component that marked them down and
+     rewrite its guidance, or move points away from it.
+   - Bad roles scoring high: add the missing criterion as a component, or
+     make an existing one a `must_have`.
+   - Board reads full of irrelevant titles: tighten `targeting.title_filter`.
+   - Web search missing roles you know are open: broaden `targeting.titles`
+     or add `search.angles`.
+   - Too many or too few roles reaching you: set or move
+     `search.min_relevance_score`. Leave it at 0 for the first runs to see
+     where real matches land.
+4. **Commit the profile change.** The next run uses it.
 
 ## Workflows
 

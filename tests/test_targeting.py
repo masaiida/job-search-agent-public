@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from job_agent import matching, pipeline  # noqa: E402
 from job_agent.models import Role  # noqa: E402
@@ -84,19 +85,6 @@ def test_the_label_reaches_the_issue_body():
     assert "**Location:** Singapore" in body
 
 
-def test_location_fit_is_still_worth_points_so_in_scope_ranks_higher():
-    """Removing the filter must not make geography invisible — it is the only
-    thing that keeps a preferred-place role ahead of an equivalent foreign one on the
-    capped shortlist."""
-    weights = {k: w for k, w, _ in matching.RUBRIC}
-    assert weights["location_fit"] == 15
-
-
-def test_the_rubric_tells_the_scorer_location_is_not_a_gate():
-    desc = {k: d for k, _, d in matching.RUBRIC}["location_fit"]
-    assert "a preference, not a gate" in desc.lower()
-
-
 def test_a_non_us_role_is_not_hard_gated():
     """The hard-requirement gate must not pick geography up by accident."""
     r = _role("Singapore")
@@ -104,7 +92,8 @@ def test_a_non_us_role_is_not_hard_gated():
                          "scope_ownership": 18, "location_fit": 0,
                          "company_fit": 8}
     r.relevance_score = 81
-    kept, gated = pipeline.gate_hard_requirements([r])
+    from _rubric_fixture import RUBRIC_PROFILE
+    kept, gated = pipeline.gate_hard_requirements([r], RUBRIC_PROFILE)
     assert kept == [r] and gated == []
 
 

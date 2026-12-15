@@ -17,9 +17,8 @@ returned individually, so any score can be decomposed and audited.
 
 WHAT the rubric measures is the user's call, not ours: `scoring.rubric` in
 the profile lists the components, their points, which of them are must-haves,
-and the guidance the scorer follows. The rubric in this file is only the
-fallback for a profile that leaves `scoring:` out, and it is written to defer
-to the profile rather than to encode any one person's search.
+and the guidance the scorer follows. There is no built-in rubric. A profile
+without one stops the run before anything is spent.
 """
 
 from __future__ import annotations
@@ -30,59 +29,6 @@ import re
 from . import targeting
 from .llm import LLM
 from .models import Role
-
-# The fallback rubric, used only when the profile has no `scoring.rubric`.
-# (key, points, guidance, must_have). Every judgement in it points back at the
-# profile; none of it says which level, function or industry is "right".
-_DEFAULT_RUBRIC: tuple[tuple[str, int, str, bool], ...] = (
-    ("seniority_fit", 25,
-     "Is this the level and kind of job this person is looking for? Judge "
-     "against the target titles and seniority in their profile and the "
-     "aspirations they wrote. Full marks when level and function both line "
-     "up; 0 when the role is clearly below the level they target, or a "
-     "senior title in a function they are not looking for. Judge the SCOPE "
-     "of the mandate, not its hours or duration: fractional, interim, "
-     "contract and part-time engagements are in scope and must not be marked "
-     "down for being non-permanent unless the profile says the person wants "
-     "permanent full-time work only.",
-     True),
-    ("domain_fit", 30,
-     "Score the ROLE'S PRODUCT AREA FIRST, and the company's industry only as "
-     "context. The target areas are {domains}. Full marks when the role owns "
-     "one of those, WHEREVER it sits: a role owning a target area inside a "
-     "company from a completely different industry is still a FULL MARKS "
-     "match, so do not mark it down for the employer not being classified "
-     "in the target industry. Conversely a role at a well-known company in "
-     "the right industry that owns something else entirely scores low. Full "
-     "marks go to {domain_full_marks}. Partial for {domain_adjacent}. Near 0 "
-     "only when the role's own area is unrelated to the target areas.",
-     True),
-    ("scope_ownership", 20,
-     "Does the role carry the kind of ownership and decision rights this "
-     "person is looking for, judged against their aspirations and what their "
-     "background shows they have owned? Full marks when the remit matches "
-     "what they want; partial for a narrower slice of it; low for a "
-     "supporting or advisory remit. A fractional or interim leader who owns "
-     "the function outright owns it: part-time hours are not reduced scope.",
-     True),
-    ("location_fit", 15,
-     "A PREFERENCE, not a gate. {preferred} earns full marks; somewhere else "
-     "within an allowed country earns partial credit (around a third); "
-     "somewhere that fails the location preference entirely earns little or "
-     "none. Score it and move on: do not refuse to score a role, or zero its "
-     "other components, because of where it is. The description wins over the "
-     "location field: ATS headers often say 'Remote' for roles whose posting "
-     "then requires a named office, hybrid days or residence in a specific "
-     "metro. If the description names a place requirement, score that and say "
-     "so in the rationale.",
-     False),
-    ("company_fit", 10,
-     "Is this a company this person would want to join, judged against "
-     "anything their profile says about company stage, size, mission or "
-     "industries to avoid? Where the profile says nothing, score the middle "
-     "of the range unless the posting shows obvious org-health red flags.",
-     False),
-)
 
 _KEY_RE = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 _RUBRIC_TOTAL = 100
@@ -135,20 +81,35 @@ def _user_rubric(profile: dict) -> list | None:
     return out
 
 
-def rubric(profile: dict | None = None) -> tuple[tuple[str, int, str], ...]:
-    """The rubric this profile scores against, as (key, points, guidance).
+_NO_RUBRIC = (
+    "No scoring rubric defined. Add `scoring.rubric` to config/profile.yaml: "
+    "the components a role is scored on, their points (adding up to 100) and "
+    "what full marks and zero look like for each. config/profile.example.yaml "
+    "has a worked example.")
 
-    The user's `scoring.rubric` when there is one, else the fallback above.
-    Either way, `{domains}`, `{domain_full_marks}`, `{domain_adjacent}` and
-    `{preferred}` in the guidance are filled from `targeting:`, so a custom
-    rubric can reuse them. Raises RubricError on a malformed rubric.
+
+def has_rubric(profile: dict | None) -> bool:
+    try:
+        return _user_rubric(profile or {}) is not None
+    except RubricError:
+        return False
+
+
+def rubric(profile: dict | None = None) -> tuple[tuple[str, int, str], ...]:
+    """The profile's rubric, as (key, points, guidance).
+
+    `{domains}`, `{titles}` and `{preferred}` in the guidance are filled from
+    `targeting:`, so a rubric can reuse what the user already wrote there.
+    Raises RubricError when the rubric is missing or malformed: the template
+    has no rubric of its own to fall back on.
     """
     p = profile or {}
-    components = _user_rubric(p) or list(_DEFAULT_RUBRIC)
+    components = _user_rubric(p)
+    if components is None:
+        raise RubricError(_NO_RUBRIC)
     subs = {
         "domains": targeting.domains_phrase(p),
-        "domain_full_marks": targeting.domain_full_marks(p),
-        "domain_adjacent": targeting.domain_adjacent(p),
+        "titles": targeting.titles_phrase(p),
         "preferred": targeting._upper_first(targeting.preferred_phrase(p)),
     }
     out = []
@@ -160,14 +121,10 @@ def rubric(profile: dict | None = None) -> tuple[tuple[str, int, str], ...]:
 
 
 def must_haves(profile: dict | None = None) -> tuple[str, ...]:
-    """Components where a 0 disqualifies a role whatever its total."""
-    components = _user_rubric(profile or {}) or list(_DEFAULT_RUBRIC)
+    """Components where a 0 disqualifies a role whatever its total. Empty
+    when the profile marks none, or has no rubric."""
+    components = _user_rubric(profile or {}) or []
     return tuple(k for k, _, _, must in components if must)
-
-
-# The fallback rubric resolved with an empty profile. Callers that have a
-# profile should use rubric(profile) instead.
-RUBRIC: tuple[tuple[str, int, str], ...] = rubric()
 
 _MAX_TOTAL = _RUBRIC_TOTAL
 
@@ -222,7 +179,7 @@ def build_prompt(profile: dict | None, roles_json: str,
             f"\nA 0 on {_or_list(musts)} DISQUALIFIES the role whatever its "
             "total. Give a 0 there only when you are sure; if a role is partly "
             "relevant, give partial credit and say why.\n")
-    threshold = int((p.get("search") or {}).get("min_relevance_score", 70) or 0)
+    threshold = int((p.get("search") or {}).get("min_relevance_score", 0) or 0)
     reference = (f" For reference: this person treats {threshold}+ as worth "
                  "applying to." if threshold > 0 else "")
     fields = "\n".join(f"  - {key}  (integer 0-{weight})"
@@ -406,7 +363,7 @@ def format_breakdown(role: Role, profile: dict | None = None) -> str:
     """One-line, human-readable decomposition of a role's score."""
     if not role.score_breakdown:
         return ""
-    weights = {k: w for k, w, _ in rubric(profile)}
+    weights = {k: w for k, w, _ in rubric(profile)} if has_rubric(profile) else {}
     parts = [
         f"{key} {score}/{weights[key]}" if key in weights else f"{key} {score}"
         for key, score in role.score_breakdown.items()

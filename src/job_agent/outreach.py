@@ -149,7 +149,7 @@ def generate_comment(llm: LLM, role: Role, warm_path: dict | None = None) -> str
             "",
             f"Searched for hiring manager and recruiter at **{role.company}** "
             "but couldn't find verifiable profiles. Try searching LinkedIn directly for:",
-            f"- The VP/Senior Director who owns the {role.title} function",
+            f"- The leader this {role.title} role reports to",
             f"- Talent Acquisition or Recruiting at {role.company}",
         ])
         return body

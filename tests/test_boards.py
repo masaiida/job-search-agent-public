@@ -14,12 +14,44 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from job_agent import boards  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _title_fixture import LEADERSHIP  # noqa: E402
+
 
 def teardown_function(_):
     boards._TRANSPORT = None
 
 
 # ── title targeting ──────────────────────────────────────────────────────────
+# The filter is the user's (`targeting.title_filter`). The first tests pin the
+# mechanism; the rest run real-run regression cases against LEADERSHIP, a
+# test-only filter for a senior product search.
+
+def test_no_filter_configured_passes_every_title():
+    for t in ("Senior Software Engineer", "Product Manager", "Nurse"):
+        assert boards.is_target_title(t) is True, t
+        assert boards.is_target_title(t, {"targeting": {}}) is True, t
+    assert boards.is_target_title("") is False
+
+
+def test_levels_functions_and_exclude_all_apply():
+    prof = {"targeting": {"title_filter": {
+        "levels": ["staff", "principal"], "functions": ["engineer"],
+        "exclude": ["manager"]}}}
+    assert boards.is_target_title("Staff Software Engineer", prof) is True
+    assert boards.is_target_title("Senior Software Engineer", prof) is False
+    assert boards.is_target_title("Principal Designer", prof) is False
+    assert boards.is_target_title("Principal Engineer, Manager", prof) is False
+
+
+def test_matching_is_on_whole_words_and_phrases():
+    prof = {"targeting": {"title_filter": {"levels": ["vp", "head of"],
+                                           "exclude": ["art"]}}}
+    assert boards.is_target_title("MVP Program Lead", prof) is False
+    assert boards.is_target_title("Head  of Product", prof) is True
+    assert boards.is_target_title("VP, Partner Programs", prof) is True
+    assert boards.is_target_title("VP, Art", prof) is False
+
 
 def test_target_titles_accept_director_and_above():
     for t in [
@@ -34,7 +66,7 @@ def test_target_titles_accept_director_and_above():
         "General Manager, Embedded Scheduling",
         "President, Field Services",
     ]:
-        assert boards.is_target_title(t) is True, t
+        assert boards.is_target_title(t, LEADERSHIP) is True, t
 
 
 def test_target_titles_reject_below_director():
@@ -47,7 +79,7 @@ def test_target_titles_reject_below_director():
         "Deputy Director of Product",
         "Product Analyst",
     ]:
-        assert boards.is_target_title(t) is False, t
+        assert boards.is_target_title(t, LEADERSHIP) is False, t
 
 
 def test_target_titles_reject_off_function_seniors():
@@ -61,11 +93,11 @@ def test_target_titles_reject_off_function_seniors():
         "VP of Customer Support",
         "Director, Data Science",
     ]:
-        assert boards.is_target_title(t) is False, t
+        assert boards.is_target_title(t, LEADERSHIP) is False, t
 
 
 def test_target_title_empty_is_false():
-    assert boards.is_target_title("") is False
+    assert boards.is_target_title("", LEADERSHIP) is False
 
 
 # Shaped on the first production run with direct board reads (the titles
@@ -104,12 +136,12 @@ _REAL_DROP = [
 
 def test_real_run_titles_that_should_be_kept():
     for t in _REAL_KEEP:
-        assert boards.is_target_title(t) is True, t
+        assert boards.is_target_title(t, LEADERSHIP) is True, t
 
 
 def test_real_run_titles_that_leaked_are_now_rejected():
     for t in _REAL_DROP:
-        assert boards.is_target_title(t) is False, t
+        assert boards.is_target_title(t, LEADERSHIP) is False, t
 
 
 # ── board readers ────────────────────────────────────────────────────────────
@@ -210,7 +242,7 @@ def test_crawl_returns_only_target_titles_across_atses():
     boards._TRANSPORT = httpx.MockTransport(handler)
 
     roles = boards.crawl({"greenhouse": ["umbrella"], "ashby": ["wonka"]},
-                         timeout=5.0)
+                         timeout=5.0, profile=LEADERSHIP)
     titles = sorted(r.title for r in roles)
     assert titles == ["VP of Product", "VP, Product Management - Marketplace"]
     by_title = {r.title: r for r in roles}
@@ -314,23 +346,21 @@ def test_location_note_is_bounded():
 
 # ── fractional / interim / part-time are in scope ───────────────────────────
 #
-# Nothing excluded them outright, but two gaps meant
-# they never surfaced: "CPO" was not a recognized seniority token at all, and
-# a fractional title carrying no conventional exec noun ("Fractional Product
-# Leader", "Fractional CPO / Advisor") failed _SENIOR — while "Fractional
-# Product Consultant" was vetoed by the `consultant` rule meant for "Senior
-# Partner Consultant, SI Programs".
+# Two gaps once kept them from surfacing: "CPO" was not a recognized level
+# word, and a fractional title with no conventional exec noun ("Fractional
+# Product Leader") matched no level at all. A leadership filter needs "cpo",
+# "fractional" and "interim" among its levels.
 
 def test_cpo_is_recognized_as_seniority():
-    assert boards.is_target_title("CPO") is True
-    assert boards.is_target_title("CPO, Marketplace") is True
-    assert boards.is_target_title("Fractional CPO") is True
+    assert boards.is_target_title("CPO", LEADERSHIP) is True
+    assert boards.is_target_title("CPO, Marketplace", LEADERSHIP) is True
+    assert boards.is_target_title("Fractional CPO", LEADERSHIP) is True
 
 
 def test_fractional_titles_without_a_conventional_exec_noun_qualify():
     for t in ("Fractional Product Leader", "Fractional CPO / Advisor",
               "Fractional Product Consultant"):
-        assert boards.is_target_title(t) is True, t
+        assert boards.is_target_title(t, LEADERSHIP) is True, t
 
 
 def test_fractional_and_interim_variants_of_normal_exec_titles_qualify():
@@ -338,39 +368,26 @@ def test_fractional_and_interim_variants_of_normal_exec_titles_qualify():
               "Fractional Head of Product", "Interim General Manager, Logistics",
               "Contract Director, Product Management",
               "Head of Product (Part-Time)"):
-        assert boards.is_target_title(t) is True, t
+        assert boards.is_target_title(t, LEADERSHIP) is True, t
 
 
 def test_part_time_alone_confers_no_seniority():
     """The reason "part-time" is NOT a seniority signal: it attaches to junior
     roles just as readily, where "fractional"/"interim" do not."""
-    assert boards.is_target_title("Part-Time Executive Assistant") is False
-    assert boards.is_target_title("Part-Time Customer Support Associate") is False
+    assert boards.is_target_title("Part-Time Executive Assistant", LEADERSHIP) is False
+    assert boards.is_target_title("Part-Time Customer Support Associate", LEADERSHIP) is False
 
 
 def test_fractional_does_not_smuggle_in_off_function_roles():
-    """The fractional allowance bypasses _NOT_SENIOR, so the off-function
-    filter is the only thing left standing — it has to hold."""
+    """"fractional" counts as a level, so the exclude list is what keeps
+    off-function fractional roles out. It has to hold."""
     for t in ("Fractional Recruiter", "Interim Staff Accountant",
               "Fractional Marketing Director", "Interim Controller"):
-        assert boards.is_target_title(t) is False, t
+        assert boards.is_target_title(t, LEADERSHIP) is False, t
 
 
 def test_still_rejects_what_it_always_rejected():
     for t in ("Senior Product Manager", "Associate Director, Product",
               "Senior Partner Consultant, SI Programs", "Art Director, Performance",
               "Creative Director"):
-        assert boards.is_target_title(t) is False, t
-
-
-def test_scoring_rubric_tells_the_model_not_to_dock_fractional_roles():
-    """A fractional role scoring scope_ownership 0 is now disqualified
-    outright by the hard gate, so the rubric must be explicit."""
-    import sys
-    from pathlib import Path
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-    from job_agent import matching
-    text = " ".join(d for _, _, d in matching.RUBRIC).lower()
-    assert "fractional" in text and "interim" in text
-    seniority = dict((k, d) for k, _, d in matching.RUBRIC)["seniority_fit"].lower()
-    assert "not its hours or duration" in seniority
+        assert boards.is_target_title(t, LEADERSHIP) is False, t

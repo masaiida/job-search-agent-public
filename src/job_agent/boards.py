@@ -47,51 +47,38 @@ _UA = (
 # Test hook: an httpx transport routes all clients through it (see verify.py).
 _TRANSPORT = None  # type: ignore
 
-# Director-and-above signals. "manager" is deliberately absent so "Senior
-# Product Manager" / "Group Product Manager" do not qualify. "partner" is also
-# absent: in job titles it nearly always means partnerships, not seniority —
-# including it let "Senior Manager - Product Partner Operations" and "Senior
-# Partner Consultant, SI Programs" through as Director+.
-_SENIOR = re.compile(
-    r"\b(svp|evp|vp|vice\s+president|head\s+of|chief|cpo|general\s+manager|gm|"
-    r"president|director)\b",
-    re.I,
-)
-# Fractional / interim engagements. Treated as IN SCOPE, and they need their
-# own signal for two reasons. "Fractional Product Leader" and "Fractional CPO / Advisor" carry no
-# conventional exec noun for _SENIOR to match, and "fractional" or "interim" in
-# a title is itself an executive marker: nobody advertises a fractional
-# associate PM. Deliberately NOT including "part-time", which carries no
-# seniority at all — "Part-Time Executive Assistant" would sail through. A
-# part-time senior role still qualifies the normal way, via _SENIOR ("Head of
-# Product (Part-Time)" matches "head of").
-_FRACTIONAL = re.compile(r"\b(fractional|interim)\b", re.I)
-# Below Director even though they contain a senior-looking word.
-_NOT_SENIOR = re.compile(
-    r"\b(associate|assistant|deputy|apprentice|intern|consultant)\b", re.I)
-# Functions outside product / GM ownership. The LLM scoring stage still makes
-# the fine judgement; this only keeps the obvious mismatches out of the funnel.
-# The trailing block was added after a run surfaced 15 non-product roles that
-# all scored 8-38: enterprise risk, servicing operations, corporate
-# development, CPG partnerships, solutions consulting, technical program
-# management, accounts management, chief of staff.
-_OFF_FUNCTION = re.compile(
-    r"\b(engineer|engineering|software|devops|sre|infrastructure|security|"
-    r"sales|account\s+executive|marketing|brand|content|seo|recruit\w*|talent|"
-    r"people|human\s+resources|\bhr\b|legal|counsel|paralegal|tax|audit|"
-    r"controller|accounting|accountant|payroll|design|designer|creative|"
-    r"\bart\b|ux|ui|"
-    r"research\s+scientist|"
-    r"data\s+scien(?:ce|tist)|analytics|machine\s+learning|customer\s+support|support|"
-    r"success|nurse|clinical|facilities|workplace|communications|"
-    r"public\s+relations|investor\s+relations|underwriter|collections|"
-    # --- observed false positives ---
-    r"risk|operations|program\s+management|corporate\s+development|"
-    r"partnerships?|consulting|accounts?\s+management|servicing|architecture|"
-    r"chief\s+of\s+staff|procurement|vendor|business\s+development)\b",
-    re.I,
-)
+# The title filter applied to direct board reads. A board returns every
+# posting the company has, most of them nothing like the job being searched
+# for, so this keeps the funnel (and the scoring bill) to plausible titles.
+# WHICH titles is the user's call: `targeting.title_filter` in the profile.
+# Blank means no filter: every posting goes on to scoring. The LLM scoring
+# stage makes the fine judgement either way; this only keeps the obvious
+# mismatches out.
+#
+# Matching is on whole words and phrases, case-insensitive, so "vp" does not
+# match inside "mvp" and "art" does not match inside "partner".
 
+
+def _word_pattern(words) -> "re.Pattern | None":
+    terms = [str(w).strip() for w in (words or []) if str(w).strip()]
+    if not terms:
+        return None
+    alts = sorted((r"\s+".join(map(re.escape, t.split())) for t in terms),
+                  key=len, reverse=True)
+    return re.compile(r"(?<!\w)(?:" + "|".join(alts) + r")(?!\w)", re.I)
+
+
+def title_filter(profile: dict | None) -> dict:
+    """`targeting.title_filter` from the profile, compiled. Missing lists
+    compile to None, which means "no constraint"."""
+    tf = (((profile or {}).get("targeting") or {}).get("title_filter") or {})
+    if not isinstance(tf, dict):
+        tf = {}
+    return {
+        "levels": _word_pattern(tf.get("levels")),
+        "functions": _word_pattern(tf.get("functions")),
+        "exclude": _word_pattern(tf.get("exclude")),
+    }
 
 # How much job-description text to carry per role into scoring. The scorer
 # previously received description="" for every board-sourced role — it was
@@ -171,25 +158,24 @@ def _client(timeout: float):
     return httpx.Client(**kwargs)
 
 
-def is_target_title(title: str) -> bool:
-    """True for Director-and-above product / GM style titles.
+def is_target_title(title: str, profile: dict | None = None) -> bool:
+    """True when a title passes the profile's `targeting.title_filter`.
 
-    Fractional, interim and part-time engagements are in scope. They get two
-    allowances over a permanent title: "fractional"/"interim" counts as a
-    seniority signal by itself, and it overrides the `consultant` veto in
-    _NOT_SENIOR — that veto exists to block "Senior Partner Consultant, SI
-    Programs", but "Fractional Product Consultant" is a different animal and
-    was being dropped with it. The off-function filter still applies to both.
+    A title must contain one of `levels` (if any are listed), one of
+    `functions` (if any are listed), and none of `exclude`. With no filter
+    configured, every non-empty title passes.
     """
     t = (title or "").strip()
     if not t:
         return False
-    fractional = bool(_FRACTIONAL.search(t))
-    if _NOT_SENIOR.search(t) and not fractional:
+    f = title_filter(profile)
+    if f["exclude"] is not None and f["exclude"].search(t):
         return False
-    if not (fractional or _SENIOR.search(t)):
+    if f["levels"] is not None and not f["levels"].search(t):
         return False
-    return not _OFF_FUNCTION.search(t)
+    if f["functions"] is not None and not f["functions"].search(t):
+        return False
+    return True
 
 
 # ── Per-ATS board readers. Each returns [] on any failure, never raises. ─────
@@ -281,8 +267,9 @@ def crawl(
     *,
     timeout: float = 15.0,
     workers: int = 8,
+    profile: dict | None = None,
 ) -> list[Role]:
-    """Read every registered board and return Director+ product/GM roles.
+    """Read every registered board and return roles passing the title filter.
 
     Pure HTTP against public ATS APIs — no web search, no LLM, no cost. A
     board that cannot be read is skipped and reported, so a stale or wrong
@@ -332,7 +319,7 @@ def crawl(
             continue
         total_jobs += len(jobs)
         for j in jobs:
-            if not is_target_title(j["title"]):
+            if not is_target_title(j["title"], profile):
                 continue
             url = (j.get("url") or "").strip()
             if not url:
@@ -353,7 +340,7 @@ def crawl(
 
     print(f"  boards: {total_jobs} posting(s) across "
           f"{len(targets) - len(unreadable)}/{len(targets)} readable board(s) -> "
-          f"{len(roles)} Director+ product/GM role(s)")
+          f"{len(roles)} role(s) passing your title filter")
     if unreadable:
         print(f"  boards: {len(unreadable)} board(s) returned nothing "
               f"(wrong/stale token or no open roles): {', '.join(sorted(unreadable)[:12])}"

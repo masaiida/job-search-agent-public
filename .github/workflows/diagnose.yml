@@ -6,7 +6,7 @@ name: Discovery diagnostic
 # -> verify) find ANY real, currently-open role at all?
 #
 # If this finds real open roles and the normal weekly "Job search" run
-# doesn't, the problem is this profile's narrow criteria (Director+,
+# doesn't, the problem is this profile's own criteria (titles, title filter,
 # the configured targeting) combined with normal weekly attrition — not broken
 # infrastructure. If THIS finds nothing either, the problem is upstream in
 # discovery/resolve/verify itself, not the filters, and that's where to keep

@@ -43,21 +43,21 @@ Description here.
 
 
 def test_role_from_issue_parses_correctly():
-    issue = _make_issue("[82] VP of Product @ Acme Corp", SAMPLE_BODY)
+    issue = _make_issue("[82] VP of Supply Chain @ Acme Corp", SAMPLE_BODY)
     role = role_from_issue(issue)
     assert role is not None
     assert role.company == "Acme Corp"
-    assert role.title == "VP of Product"
+    assert role.title == "VP of Supply Chain"
     assert role.apply_url == "https://job-boards.greenhouse.io/acme/jobs/12345"
 
 
 def test_role_from_issue_handles_multi_word_company():
     body = SAMPLE_BODY.replace("greenhouse.io/acme/jobs/12345",
                                 "lever.co/vandelay/abcd1234")
-    issue = _make_issue("[75] Head of Product @ Vandelay Industries Inc", body)
+    issue = _make_issue("[75] Head of Supply Chain @ Vandelay Industries Inc", body)
     role = role_from_issue(issue)
     assert role.company == "Vandelay Industries Inc"
-    assert role.title == "Head of Product"
+    assert role.title == "Head of Supply Chain"
 
 
 def test_role_from_issue_bad_title_returns_none():
@@ -67,7 +67,7 @@ def test_role_from_issue_bad_title_returns_none():
 
 def test_role_from_issue_missing_apply_url_still_parses():
     body = "**Fit score: 70 / 100**\n\nNo apply link here.\n"
-    issue = _make_issue("[70] VP Product @ Globex", body)
+    issue = _make_issue("[70] VP Supply Chain @ Globex", body)
     role = role_from_issue(issue)
     assert role is not None
     assert role.apply_url == ""
@@ -94,7 +94,7 @@ def test_already_has_outreach_true_when_marker_present():
 # ── _format_contact_block ─────────────────────────────────────────────────────
 
 def test_format_contact_block_includes_key_fields():
-    role = Role(company="Acme", title="VP Product",
+    role = Role(company="Acme", title="VP Supply Chain",
                 apply_url="https://greenhouse.io/acme/jobs/1")
     contact = Contact(
         name="Jane Smith",
@@ -102,7 +102,7 @@ def test_format_contact_block_includes_key_fields():
         company="Acme",
         linkedin_url="https://linkedin.com/in/janesmith",
         reason="Likely hiring manager for this role",
-        draft_message="Hi Jane, I noticed Acme is hiring a VP Product...",
+        draft_message="Hi Jane, I noticed Acme is hiring a VP Supply Chain...",
     )
     block = _format_contact_block(role, contact, 1)
     assert "Jane Smith" in block
@@ -133,12 +133,12 @@ def test_format_contact_block_missing_draft_shows_fallback():
 # ── Contact model warm_path field ────────────────────────────────────────────
 
 def test_contact_has_contact_type_field():
-    c = Contact(name="Alice", title="PM", company="Acme")
+    c = Contact(name="Alice", title="Planner", company="Acme")
     assert c.contact_type == ""
 
 
 def test_contact_warm_path_type_stored():
-    c = Contact(name="Alice", title="PM", company="Acme", contact_type="warm_path")
+    c = Contact(name="Alice", title="Planner", company="Acme", contact_type="warm_path")
     assert c.contact_type == "warm_path"
 
 
@@ -159,7 +159,7 @@ def test_format_block_low_confidence_shows_warning():
 
 
 def test_format_block_high_confidence_no_warning():
-    contact = Contact(name="Sarah", title="CPO", company="Acme",
+    contact = Contact(name="Sarah", title="COO", company="Acme",
                       contact_type="hiring_manager", confidence="high",
                       linkedin_url="https://linkedin.com/in/sarah", draft_message="Hi")
     block = _format_contact_block(Role(company="Acme", title="VP", apply_url=""), contact, 1)

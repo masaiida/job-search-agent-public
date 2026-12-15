@@ -87,7 +87,7 @@ def _is_confidential_platform_posting(url: str) -> bool:
 
     Used only as a fallback terminal apply_url — after phase 2 has already
     tried and failed to resolve a lead to a company ATS link — for roles
-    whose employer isn't named, so a real, currently-open, senior lead isn't
+    whose employer isn't named, so a real, currently-open lead isn't
     silently dropped just because the platform doesn't expose a req id the
     way an ATS does.
     """
@@ -116,7 +116,7 @@ DEFAULT_ANGLES = [
     # see _build_angles(). These defaults are deliberately sector-free so a
     # fresh clone searches by TITLE and by whatever your profile says it
     # wants, rather than by someone else's industry.
-    "companies matching the industries and product areas named in the profile",
+    "companies matching the industries and fields named in the profile",
     "high-growth companies in those areas that are hiring for the titles in the profile",
     TITLE_FIRST_ANGLE,
 ]
@@ -156,7 +156,7 @@ person's own rubric, so over-include rather than guess what they would reject.
 Search by the role's own area as well as by the employer's industry: a role in
 a target area at a company from another industry is easy to miss otherwise.
 
-Hard constraints: the roles are {titles}; the product areas are {domains}
+Hard constraints: the roles are {titles}; the fields are {domains}
 (construed broadly); respect excluded companies. {location_rule}
 
 For apply_url: use the direct ATS posting URL with a requisition id whenever
@@ -180,8 +180,7 @@ posted_date, notes. Return [] only if nothing in this sector genuinely fits.
 _TITLE_FIRST_PROMPT = """\
 Find CURRENTLY OPEN roles matching what this person is looking for: {titles}.
 Search by TITLE FIRST rather than by sector. This catches companies that do not sit
-neatly in one industry — adjacent analytics, infrastructure or compliance
-software that still owns a target product area.
+neatly in one industry but still hire for the target roles and fields.
 
 Cast a WIDE net. Run SEVERAL searches before answering.
 
@@ -191,9 +190,9 @@ Search ATS boards DIRECTLY by title first — these queries are your first moves
   site:jobs.lever.co {title_query} ({domains})
   site:jobs.ashbyhq.com {title_query} ({domains})
   site:*.myworkdayjobs.com {title_query} ({domains})
-Also search LinkedIn/Indeed/BuiltIn for these titles at companies adjacent to
-{domains}: the analytics, infrastructure, data and compliance vendors that
-serve those areas. Include confidential listings ("for our client…") that
+Also search LinkedIn, Indeed and company career pages for these titles at
+companies that serve or sit next to {domains}, not only companies classified
+in them. Include confidential listings ("for our client…") that
 don't name the employer: they are real open roles.
 
 Do not limit yourself to one exact title. Close variants of the titles above
@@ -204,7 +203,7 @@ person's own rubric, so over-include rather than guess what they would reject.
 Search by the role's own area as well as by the employer's industry: a role in
 a target area at a company from another industry is easy to miss otherwise.
 
-Hard constraints: the roles are {titles}; the product areas are {domains}
+Hard constraints: the roles are {titles}; the fields are {domains}
 (construed broadly); respect excluded companies. {location_rule}
 
 For apply_url: use the direct ATS posting URL with a requisition id whenever
@@ -259,11 +258,11 @@ This is a CONFIDENTIAL job listing — the employer's name was not disclosed.
   Posting description (as captured):
   {description}
 
-Based on distinctive details in the description — product area, specific
+Based on distinctive details in the description — team or area, specific
 initiatives, industry vertical, scope of responsibility, compensation band —
 infer the SINGLE most likely actual employer. Then try to VERIFY: search that
 company's own careers page or ATS board for a CURRENTLY OPEN posting matching
-this same role (same or very similar title, same seniority, same function).
+this same role (same or very similar title, same level, same function).
 
 If you find a specific matching posting on the company's own ATS
 (Greenhouse/Lever/Ashby/Workday) with a requisition id, return its URL — that

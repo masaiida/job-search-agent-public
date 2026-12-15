@@ -34,7 +34,7 @@ class _FakeLLM:
         return json.loads(text)
 
 
-def _role(title="Head of Product, Logistics", desc="Own the logistics P&L."):
+def _role(title="Head of Supply Chain, Logistics", desc="Own the logistics budget."):
     return Role(company="acme", title=title,
                 apply_url="https://job-boards.greenhouse.io/acme/jobs/123456",
                 location="Remote - US", description=desc)
@@ -50,7 +50,7 @@ def test_prompt_contains_the_rubric_and_the_description():
     matching.score_roles(llm, [_role()])
     for key, weight, _ in matching.rubric(RUBRIC_PROFILE):
         assert f"{key} (0-{weight})" in llm.prompt
-    assert "Own the logistics P&L." in llm.prompt
+    assert "Own the logistics budget." in llm.prompt
 
 
 def test_score_is_the_sum_of_components_not_the_models_total():
@@ -148,7 +148,7 @@ def _ok(n):
 
 
 def _roles(n):
-    return [Role(company=f"c{i}", title=f"VP Product {i}",
+    return [Role(company=f"c{i}", title=f"VP Supply Chain {i}",
                  apply_url=f"https://x/{i}") for i in range(n)]
 
 

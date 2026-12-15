@@ -1,13 +1,13 @@
-"""A test-only title filter for a senior-leadership product search.
+"""An arbitrary title filter for tests: senior titles in one function.
 
-It reproduces the filter that used to be hardcoded in boards.py, so the
-regression cases learned from real runs (titles invented) still hold when a
-user configures something like it. It is a fixture, not a default: a profile
-with no `targeting.title_filter` filters nothing.
+The regression cases in test_boards.py (titles invented) were learned from
+real runs of a filter shaped like this one: level words that mislead, and
+off-function titles that carry a senior word. It is a fixture, not a default:
+a profile with no `targeting.title_filter` filters nothing.
 """
 
-LEADERSHIP = {"targeting": {"title_filter": {
-    "levels": ["svp", "evp", "vp", "vice president", "head of", "chief", "cpo",
+FILTER = {"targeting": {"title_filter": {
+    "levels": ["svp", "evp", "vp", "vice president", "head of", "chief", "coo",
                "general manager", "gm", "president", "director",
                "fractional", "interim"],
     "exclude": [

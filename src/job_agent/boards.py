@@ -55,8 +55,8 @@ _TRANSPORT = None  # type: ignore
 # stage makes the fine judgement either way; this only keeps the obvious
 # mismatches out.
 #
-# Matching is on whole words and phrases, case-insensitive, so "vp" does not
-# match inside "mvp" and "art" does not match inside "partner".
+# Matching is on whole words and phrases, case-insensitive, so "ux" does not
+# match inside "luxury" and "art" does not match inside "partner".
 
 
 def _word_pattern(words) -> "re.Pattern | None":

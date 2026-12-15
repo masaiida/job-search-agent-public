@@ -8,7 +8,7 @@ identity:
   full_name: "Jane Doe"
   email: "jane.doe@example.com"
   phone: "+1 415 555 0100"
-  location: "San Francisco, CA, USA"
+  location: "Denver, CO, USA"
   linkedin_url: "https://www.linkedin.com/in/janedoe"
   portfolio_url: "https://janedoe.dev"
   github_url: "https://github.com/janedoe"
@@ -22,26 +22,23 @@ identity:
 
 # ---- Career background: who you are professionally ----
 background: |
-  Product leader with 12 years of experience, the last 5 as a Director of
-  Product owning B2B SaaS product lines in the developer-tools space. Took a
-  CI/CD analytics platform from concept to a profitable product line. Strong on technical
-  discovery, roadmap prioritization, and working directly with eng teams.
-  Previously a software engineer (Python/TypeScript), so I'm comfortable
-  going deep on technical products.
+  Data engineer with 8 years of experience, the last 3 as a senior engineer
+  on a streaming data platform at a mid-size logistics company. Built the
+  pipeline that moved shipment tracking from nightly batches to near
+  real-time. Strong in Python, SQL, Spark and Kafka; comfortable owning
+  on-call for production pipelines.
 
 # ---- Career aspirations: what you want next ----
 aspirations: |
-  Looking for a Senior Director / Head of Product / VP Product role at a
-  Series B–D startup building developer or AI infrastructure products.
-  Want ownership of a full product line or P&L, and a remote-first
-  or SF-hybrid team. Mission-driven companies preferred. Not interested in
-  pure people-management roles with no product ownership.
+  Looking for a Senior or Staff Data Engineer role on a data platform team,
+  hands-on rather than management. Remote-first or Denver-hybrid. Prefer
+  companies where data is core to the business, not a back-office function.
+  Not interested in pure BI or dashboard work.
 
 # ---- TARGETING: what the agent hunts. THIS is what makes the search yours. ----
 #
 # Every field is optional, and blank is a real mode rather than a broken one:
-#   - no `domains`  -> the scorer judges a role's product area against the
-#                      `aspirations` you wrote above (it has your whole profile).
+#   - no `domains`  -> search leans on the `aspirations` you wrote above.
 #   - no `countries` -> no country filter at all; every location is eligible.
 #   - no `preferred_locations` -> location scores against what your profile says.
 #
@@ -52,9 +49,9 @@ targeting:
   # close variants count. Leave empty and it searches for what your
   # aspirations describe, which is vaguer.
   titles:
-    - "Director of Product"
-    - "Head of Product"
-    - "VP Product"
+    - "Senior Data Engineer"
+    - "Staff Data Engineer"
+    - "Data Platform Engineer"
 
   # Which titles from a company's board go on to scoring. A board lists every
   # opening the company has; this keeps the obvious mismatches out, which
@@ -64,40 +61,36 @@ targeting:
   #   levels:    a title must contain at least one of these (empty = any)
   #   functions: a title must contain at least one of these (empty = any)
   #   exclude:   a title containing any of these is dropped
-  # Lessons from real runs: leave "manager" out of levels if "Senior Product
-  # Manager" is below your bar; "partner" in a title nearly always means
-  # partnerships, not seniority; add "fractional" and "interim" to levels if
-  # you want those engagements, since their titles often lack a level word.
+  # Lessons from real runs: a level word can mislead ("partner" in a title
+  # nearly always means partnerships, not seniority), and contract or interim
+  # titles often carry no level word at all, so add those words to levels if
+  # you want such roles.
   title_filter:
-    levels: ["director", "head of", "vp", "vice president", "chief product", "fractional", "interim"]
-    functions: ["product"]
-    exclude: ["associate", "assistant", "intern", "marketing", "design", "operations"]
+    levels: ["senior", "staff", "principal", "lead"]
+    functions: ["data", "analytics engineer"]
+    exclude: ["manager", "director", "scientist", "analyst", "intern"]
 
-  # Product areas / sectors you are after. Fed into the search prompts, and
+  # Fields or industries you are after. Fed into the search prompts, and
   # available to your rubric as {domains}.
   domains:
-    - "developer tools"
-    - "AI infrastructure"
-    - "platform engineering"
-    - "observability"
+    - "streaming data"
+    - "logistics"
+    - "data platforms"
 
   # Country filter. Roles outside these are DROPPED. Leave empty for no filter.
   # Only "US" has a built-in location vocabulary; any other code filters
   # nothing rather than guessing (see pipeline.is_in_allowed_countries).
   countries: ["US"]
 
-  # Preferred places: a PREFERENCE, never a filter. These earn full marks on
-  # location_fit, so they outrank an equivalent role elsewhere on the capped
-  # shortlist, and anything else inside an allowed country is labelled, not
-  # hidden.
-  preferred_locations: ["San Francisco", "Remote (US)"]
+  # Preferred places: a PREFERENCE, never a filter. Anything outside them
+  # (inside an allowed country) is labelled, not hidden. Your rubric can
+  # score them with {preferred}.
+  preferred_locations: ["Denver", "Remote (US)"]
 
 # ---- Hard constraints the agent must respect ----
 constraints:
-  seniority: ["director", "head", "vp"]
-  industries_include: ["developer tools", "AI infrastructure", "B2B SaaS", "data"]
-  industries_exclude: ["gambling", "adtech", "defense"]
-  locations: ["Remote (US)", "San Francisco Bay Area"]
+  industries_exclude: ["gambling"]
+  locations: ["Remote (US)", "Denver, CO"]
   remote_ok: true
   min_company_stage: "Series B"   # informational signal for scoring
   exclude_companies: []            # companies you never want surfaced
@@ -108,12 +101,12 @@ constraints:
 # check. Roles you mark `Applied` on a GitHub issue are added automatically.
 already_applied: []
 # already_applied:
-#   - "Globex — Director of Product, Developer Platform (Remote)"
+#   - "Globex — Senior Data Engineer, Platform (Remote)"
 
 # ---- SCORING: how a role earns its 0-100. Required. ----
 #
 # The template has no rubric of its own: the run stops until you write one.
-# Score on whatever decides a job for you (level, function, product area,
+# Score on whatever decides a job for you (level, function, field,
 # location, comp, company stage, team, anything) and weight it how you like.
 #   - key: lowercase letters, digits and underscores. Shown in every score.
 #   - points: whole numbers that add up to exactly 100.
@@ -130,40 +123,45 @@ already_applied: []
 # Everything below is the fictional Jane Doe's. Replace all of it.
 scoring:
   rubric:
-    - key: product_area
-      points: 30
+    - key: data_platform
+      points: 35
       must_have: true
       guidance: >
-        Does the role own a product in {domains}? Full marks for owning a
-        developer-facing platform or AI infrastructure product end to end.
-        Partial for internal platform teams or CI/CD tooling. 0 when the
-        product has nothing to do with developers or infrastructure.
+        Is the job building and running data pipelines or platforms, in
+        {domains} or close to it? Full marks for owning streaming or batch
+        pipelines end to end. Partial for analytics engineering. 0 for BI,
+        dashboards or data science.
     - key: level
-      points: 25
+      points: 20
       must_have: true
       guidance: >
-        Senior Director, Head of Product or VP earns full marks. Director
-        earns partial. 0 for anything below Director, or a senior title
-        outside product.
+        Senior or Staff individual-contributor roles earn full marks.
+        Principal earns partial. 0 for junior roles or people-management.
     - key: comp
+      points: 20
+      guidance: >
+        Full marks when a posted base salary range reaches $190k or more.
+        Partial when no range is posted. 0 when the top of the range is
+        under $150k.
+    - key: location
       points: 15
       guidance: >
-        Full marks when a posted base salary range reaches $220k or more.
-        Partial when no range is posted. 0 when the top of the range is
-        under $180k.
-    - key: technical_depth
-      points: 10
-      guidance: >
-        Full marks when the users are developers and the role expects deep
-        technical judgement. Low for a purely commercial remit.
-    - key: location
-      points: 10
-      guidance: >
         {preferred} earns full marks. Elsewhere in the US earns a third.
-    - key: stage
+    - key: stack
       points: 10
       guidance: >
-        Series B to D earns full marks. Earlier or public earns partial.
+        Full marks for Python, Spark or Kafka. Partial for other modern
+        data tooling.
+
+# ---- Outreach voice (optional) ----
+# One short message you would actually send, in your own words. Outreach
+# drafts copy its register. Leave it out and drafts follow plain rules only.
+outreach:
+  example_message: >
+    Hi Sam, I saw the Staff Data Engineer opening on the platform team at
+    Northwind. I built the streaming pipeline that took shipment tracking at
+    Globex from nightly to near real-time, which looks close to what the
+    team is taking on. Would you have 15 minutes this week or next?
 
 # ---- Tuning ----
 search:

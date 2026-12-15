@@ -227,12 +227,12 @@ def applied_match(company: str, title: str,
 
       "exact"   — same company, same title. Unambiguous: drop it.
       "partial" — same company, and one title is a prefix of the other, e.g.
-                  profile "Senior Director, Product Management" against the
-                  board's "Senior Director, Product Management (Platform)".
+                  profile "Staff Engineer, Search" against the
+                  board's "Staff Engineer, Search (Ranking)".
 
     "partial" is deliberately NOT treated as a drop. A company can have two
     distinct
-    senior roles whose titles differ only by a specialty, and a free-text
+    roles whose titles differ only by a specialty, and a free-text
     already-applied entry can name neither, so suppressing both would hide a
     role the user may never have applied to. The caller flags these instead and lets the user
     decide — a visible "you may have already applied" beats a silent drop.

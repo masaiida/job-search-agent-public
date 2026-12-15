@@ -37,7 +37,7 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
     This exists to answer one question directly: does the pipeline's core
     mechanism (search -> resolve -> verify) find ANY real, currently-open
     role at all, independent of whether it would pass this profile's strict
-    location/seniority/dedup gates? If this finds real open roles and the
+    location, title-filter, rubric and dedup gates? If this finds real open roles and the
     normal `run` doesn't, the problem is narrow criteria + normal weekly
     attrition, not broken infrastructure. If THIS finds nothing either, the
     problem is upstream (discovery/resolve/verify itself), not the filters.
@@ -70,7 +70,7 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
     confirmed = verify.filter_open(roles, llm=llm)
 
     print(f"\nRESULT: {len(confirmed)}/{len(roles)} role(s) confirmed genuinely "
-          f"open, unfiltered by location/seniority/dedup:\n")
+          f"open, unfiltered by your location, title filter, rubric and dedup:\n")
     for r in confirmed:
         print(f"  {r.company} — {r.title}")
         print(f"    location: {r.location or 'unknown'}")
@@ -82,13 +82,13 @@ def cmd_diagnose(args: argparse.Namespace) -> int:
     if confirmed:
         print("This confirms the pipeline mechanism works end-to-end: it can "
               "find and verify real open roles. Whether they pass THIS "
-              "profile's location/seniority/dedup gates is a separate, "
+              "profile's location, title filter, rubric and dedup is a separate, "
               "narrower question — see the counts above for how many of "
-              "these actually match your targeting and seniority bar.")
+              "these actually match your targeting and rubric.")
     else:
         print("Discovery found leads but NONE verified as currently open. "
               "That points at stale/closed leads dominating this run, or a "
-              "verify.py problem — not narrow location/seniority criteria.")
+              "verify.py problem, not narrow profile criteria.")
 
     print(f"\n{llm.usage_summary()}")
     return 0

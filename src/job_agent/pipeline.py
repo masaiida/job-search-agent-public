@@ -34,8 +34,8 @@ _DEFAULT_PREFERRED: tuple[str, ...] = ()
 # roles came through on their own, while the fallback's one notable
 # contribution was a batch of junk issues. An honest zero is better than
 # three roles the user will reject.
-# A location naming the US and nothing more specific. Real case: a Head of
-# Product posting whose location was literally "USA". Too ambiguous to
+# A location naming the US and nothing more specific. Real case: a posting
+# whose location was literally "USA". Too ambiguous to
 # place in or out of scope, so treat it like the unknown-location case and
 # don't auto-drop it.
 _BARE_COUNTRY_TOKENS = {"usa", "us", "united", "states", "america"}
@@ -257,8 +257,8 @@ def suppress_already_applied(roles, index) -> tuple[list, int]:
 
 # Which components are must-haves is the user's call: `must_have: true` on a
 # component of `scoring.rubric`. Why it exists: a role once scored 50 with 0
-# on product area and still cleared the bar on the rest: right level, right
-# shape, entirely the wrong area. The scoring prompt tells the model a 0 on a
+# on a component the user could not compromise on, and still cleared the bar
+# on the others. The scoring prompt tells the model a 0 on a
 # must-have disqualifies, so it gives partial credit when unsure.
 
 
@@ -324,10 +324,10 @@ def gate_hard_requirements(roles, profile: dict | None = None):
 
     Scoring is a weighted sum, so a role can bank points in the categories
     that do not matter and arrive at a respectable total while failing one
-    that does. A "Creative Director" scored 24 with seniority_fit
-    0/25 and scope_ownership 0/20 — the 24 came from location (15/15) and
-    company (7/10). Eight such roles were scored in a single run, none of them
-    the job being searched for, and no total should be able to rescue one.
+    that does. One role scored 24 with 0 on both of the user's must-haves:
+    all 24 points came from location and company. Eight such roles were
+    scored in a single run, none of them the job being searched for, and no
+    total should be able to rescue one.
 
     A 0 on a must-have means the scorer positively judged the role to fail it,
     not that it was unsure. Every gated role is printed with its breakdown, so

@@ -50,7 +50,7 @@ def test_a_company_hosted_embed_is_a_guess_not_a_fact():
 
 def test_unreadable_ats_and_job_boards_return_no_slug():
     for url in ("https://acme.wd1.myworkdayjobs.com/en-US/careers/job/VP_R123",
-                "https://jobs.smartrecruiters.com/Acme/123-vp-product",
+                "https://jobs.smartrecruiters.com/Acme/123-vp-supply-chain",
                 "https://www.linkedin.com/jobs/view/123",
                 "https://www.acme.com/careers",
                 "https://boards.greenhouse.io/embed/job_app",

@@ -71,8 +71,8 @@ class Role:
         Observed twice in a single run: two roles that had already been
         reviewed and declined came back as brand-new matches a few weeks
         later, because each employer had edited the posting's title while
-        keeping its URL. One gained a product-area suffix, the other a
-        product-name suffix. Same posting, same id, new identity.
+        keeping its URL. One gained a team suffix, the other a
+        location suffix. Same posting, same id, new identity.
 
         The posting id is the one identifier the employer does not change. It
         is used ALONGSIDE the title keys, never instead of them — a genuine

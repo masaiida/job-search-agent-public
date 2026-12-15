@@ -16,7 +16,7 @@ def _role():
     return Role(
         company="Vandelay Industries", title="Senior Director, Import Logistics",
         apply_url="https://self.inc/careers/123", source_url="https://board/x",
-        location="Denver, CO", description="Own the logistics product line.",
+        location="Denver, CO", description="Own the logistics supply chain.",
         notes="verified open", relevance_score=88, rationale="Bullseye fit.",
     )
 

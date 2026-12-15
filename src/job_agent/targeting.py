@@ -7,9 +7,9 @@ as a match is not generic, and it does not belong in source.
 Everything here resolves from `targeting:` in config/profile.yaml. All of it is
 optional, and the empty case is a real supported mode rather than a broken one:
 
-  * no `domains` -> the scorer judges a role's product area against the
+  * no `domains` -> search leans on the
     `aspirations` you wrote in your profile, which the model already has in its
-    system prompt. Less sharp than naming sectors, but correct.
+    system prompt. Less sharp than naming fields, but correct.
   * no `countries` -> no country filter at all; every location is eligible.
   * no `preferred_locations` -> location scores against whatever your profile
     says about location instead of a hardcoded city.
@@ -37,7 +37,7 @@ def _text(profile: dict[str, Any], key: str, default: str = "") -> str:
 
 
 def domains(profile: dict[str, Any]) -> list[str]:
-    """Product areas / sectors that count as a domain match. May be empty."""
+    """Fields, industries or areas of work the person is targeting. May be empty."""
     return _list(profile, "domains")
 
 
@@ -45,7 +45,7 @@ def domains_phrase(profile: dict[str, Any]) -> str:
     """Human phrase for the target domains, for use inside a prompt."""
     d = domains(profile)
     if not d:
-        return ("the product areas and industries this person's own profile "
+        return ("the fields and industries this person's own profile "
                 "says they are targeting (see their aspirations above)")
     if len(d) == 1:
         return d[0]

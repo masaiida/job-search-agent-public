@@ -26,7 +26,7 @@ def teardown_function(_):
 def test_greenhouse_open_via_api():
     def handler(req):
         assert "boards-api.greenhouse.io/v1/boards/prestige/jobs/4000000808" in str(req.url)
-        return httpx.Response(200, json={"id": 4000000808, "title": "Head of Product"})
+        return httpx.Response(200, json={"id": 4000000808, "title": "Head of Supply Chain"})
     verify._TRANSPORT = httpx.MockTransport(handler)
     assert verify.check_url(
         "https://job-boards.greenhouse.io/prestige/jobs/4000000808") is True
@@ -67,7 +67,7 @@ def test_embedded_greenhouse_board_is_verified_via_api():
         if "boards/umbrella/jobs/7000001111" in str(req.url):
             return httpx.Response(200, json={
                 "id": 7000001111,
-                "title": "VP, Product Management - Marketplace",
+                "title": "VP, Supply Chain Management - Marketplace",
                 "location": {"name": "United States (Remote)"}})
         return httpx.Response(404)
     verify._TRANSPORT = httpx.MockTransport(handler)
@@ -235,10 +235,10 @@ def test_check_board_for_title_distinguishes_absent_from_unreadable():
     verify._TRANSPORT = httpx.MockTransport(handler)
 
     state, _ = verify.check_board_for_title(
-        "https://job-boards.greenhouse.io/readable/jobs/999", "VP Product")
+        "https://job-boards.greenhouse.io/readable/jobs/999", "VP Supply Chain")
     assert state == verify.ABSENT
     state, _ = verify.check_board_for_title(
-        "https://job-boards.greenhouse.io/nosuchboard/jobs/999", "VP Product")
+        "https://job-boards.greenhouse.io/nosuchboard/jobs/999", "VP Supply Chain")
     assert state == verify.UNREADABLE
 
 
@@ -248,7 +248,7 @@ def test_404_on_unreadable_board_is_kept_flagged_and_not_recorded_dead():
     # would bury it for months on the strength of a network blip.
     from job_agent import pipeline
     from job_agent.models import Role
-    role = Role(company="Acme", title="VP Product",
+    role = Role(company="Acme", title="VP Supply Chain",
                 apply_url="https://job-boards.greenhouse.io/acme/jobs/999")
     verify._TRANSPORT = httpx.MockTransport(lambda req: httpx.Response(404))
 
@@ -278,7 +278,7 @@ def test_recover_posting_finds_role_when_job_id_was_wrong():
             return httpx.Response(404)
         if u.endswith("/v1/boards/acme/jobs"):   # the real board listing
             return httpx.Response(200, json={"jobs": [
-                {"id": 4567890, "title": "Head of Product, Logistics",
+                {"id": 4567890, "title": "Head of Supply Chain, Logistics",
                  "location": {"name": "Remote - US"},
                  "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/4567890"},
             ]})
@@ -287,7 +287,7 @@ def test_recover_posting_finds_role_when_job_id_was_wrong():
 
     got = verify.recover_posting(
         "https://job-boards.greenhouse.io/acme/jobs/9999999",
-        "Head of Product, Logistics")
+        "Head of Supply Chain, Logistics")
     assert got == ("https://job-boards.greenhouse.io/acme/jobs/4567890", "Remote - US")
 
 
@@ -305,7 +305,7 @@ def test_recover_posting_returns_none_when_title_absent_from_board():
 
     assert verify.recover_posting(
         "https://job-boards.greenhouse.io/acme/jobs/9999999",
-        "Head of Product, Logistics") is None
+        "Head of Supply Chain, Logistics") is None
 
 
 def test_recover_posting_returns_none_when_board_unreadable():
@@ -314,12 +314,12 @@ def test_recover_posting_returns_none_when_board_unreadable():
     verify._TRANSPORT = httpx.MockTransport(handler)
 
     assert verify.recover_posting(
-        "https://job-boards.greenhouse.io/nosuchboard/jobs/9999999", "VP Product") is None
+        "https://job-boards.greenhouse.io/nosuchboard/jobs/9999999", "VP Supply Chain") is None
 
 
 def test_filter_open_recovers_role_with_wrong_job_id_instead_of_dropping():
     from job_agent.models import Role
-    role = Role(company="Acme", title="Head of Product, Logistics",
+    role = Role(company="Acme", title="Head of Supply Chain, Logistics",
                 apply_url="https://job-boards.greenhouse.io/acme/jobs/9999999",
                 location="USA")
 
@@ -329,7 +329,7 @@ def test_filter_open_recovers_role_with_wrong_job_id_instead_of_dropping():
             return httpx.Response(404)
         if u.endswith("/v1/boards/acme/jobs"):
             return httpx.Response(200, json={"jobs": [
-                {"id": 4567890, "title": "Head of Product, Logistics",
+                {"id": 4567890, "title": "Head of Supply Chain, Logistics",
                  "location": {"name": "Remote - US"},
                  "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/4567890"},
             ]})
@@ -344,7 +344,7 @@ def test_filter_open_recovers_role_with_wrong_job_id_instead_of_dropping():
 
 def test_filter_open_still_drops_when_role_truly_gone_from_board():
     from job_agent.models import Role
-    role = Role(company="Acme", title="Head of Product, Logistics",
+    role = Role(company="Acme", title="Head of Supply Chain, Logistics",
                 apply_url="https://job-boards.greenhouse.io/acme/jobs/9999999")
 
     def handler(req):
@@ -407,7 +407,7 @@ def test_filter_open_grounds_location_from_ats_api_without_llm_call():
     # API states — and since the API already gave a location, it must NOT
     # spend a model call doing it.
     from job_agent.models import Role
-    role = Role(company="Nakatomi", title="Head of Product",
+    role = Role(company="Nakatomi", title="Head of Supply Chain",
                 apply_url="https://job-boards.greenhouse.io/nakatomi/jobs/123",
                 location="Remote / US")
 
@@ -426,7 +426,7 @@ def test_filter_open_falls_back_to_jd_read_when_api_has_no_location():
     # Greenhouse confirms open but its JSON happens to omit a location field —
     # the model read is still needed (and still paid for) in that edge case.
     from job_agent.models import Role
-    role = Role(company="Cyberdyne", title="Head of Product",
+    role = Role(company="Cyberdyne", title="Head of Supply Chain",
                 apply_url="https://job-boards.greenhouse.io/cyberdyne/jobs/5000000909",
                 location="Remote / US")
 
@@ -452,7 +452,7 @@ def test_location_ok_classifies_jd_grounded_singapore_as_out_of_scope():
 
 
 def test_location_ok_treats_bare_country_as_in_scope():
-    # The diagnostic run found a real, verified-open Director+ role whose
+    # The diagnostic run found a real, verified-open role whose
     # location was literally "USA" — too
     # ambiguous to confidently exclude, so it must NOT be auto-dropped.
     from job_agent.pipeline import location_ok
@@ -553,7 +553,7 @@ def test_nothing_clearing_the_bar_yields_nothing():
     from job_agent.models import Role
     roles = []
     for i, sc in enumerate([42, 38, 33]):
-        r = Role(company=f"c{i}", title=f"Director of Product {i}",
+        r = Role(company=f"c{i}", title=f"Director of Supply Chain {i}",
                  apply_url=f"https://job-boards.greenhouse.io/c{i}/jobs/{100000+i}")
         r.relevance_score = sc
         roles.append(r)
@@ -562,7 +562,7 @@ def test_nothing_clearing_the_bar_yields_nothing():
 
 def test_roles_clearing_threshold_are_not_marked_below_bar():
     from job_agent.models import Role
-    r = Role(company="Acme", title="VP Product",
+    r = Role(company="Acme", title="VP Supply Chain",
              apply_url="https://job-boards.greenhouse.io/acme/jobs/123456")
     r.relevance_score = 70
     keep = [x for x in [r] if x.relevance_score >= 45]
@@ -613,7 +613,7 @@ def test_every_zero_seniority_role_from_that_run_is_gated():
 
 def test_the_real_roles_from_that_run_survive_the_gate():
     from job_agent.pipeline import gate_hard_requirements
-    initech = _scored("initech", "Vice President, Product (Logistics Platform)",
+    initech = _scored("initech", "Vice President, Supply Chain (Logistics Platform)",
                         seniority_fit=25, domain_fit=30, scope_ownership=18,
                         location_fit=15, company_fit=8)
     umbrella = _scored("umbrella", "VP, Commercialization", seniority_fit=8,
@@ -625,10 +625,10 @@ def test_the_real_roles_from_that_run_survive_the_gate():
 
 
 def test_domain_zero_alone_is_enough_to_gate():
-    """Right level, right shape, wrong product area. A real role scored 50
+    """Right level, right shape, wrong area. A real role scored 50
     with domain_fit 0/30 and cleared the bar on seniority and scope alone."""
     from job_agent.pipeline import gate_hard_requirements
-    r = _scored("acme", "VP Product, Internal Tools", seniority_fit=25,
+    r = _scored("acme", "VP Supply Chain, Internal Tools", seniority_fit=25,
                 domain_fit=0, scope_ownership=15, location_fit=5, company_fit=5)
     assert r.relevance_score == 50
     kept, gated = gate_hard_requirements([r], RUBRIC_PROFILE)
@@ -655,7 +655,7 @@ def test_a_role_with_no_breakdown_is_never_gated():
     is not the same as a positive zero — do not disqualify on absence."""
     from job_agent.models import Role
     from job_agent.pipeline import gate_hard_requirements
-    r = Role(company="acme", title="VP Product", apply_url="https://x/1")
+    r = Role(company="acme", title="VP Supply Chain", apply_url="https://x/1")
     r.relevance_score = 70
     kept, gated = gate_hard_requirements([r], RUBRIC_PROFILE)
     assert kept == [r] and gated == []

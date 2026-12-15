@@ -30,12 +30,12 @@ def test_notify_enabled_with_credentials():
 
 def test_format_digest_includes_role_details():
     roles = [
-        Role(company="Acme", title="Principal PM",
+        Role(company="Acme", title="Principal Planner",
              apply_url="https://acme.com/careers/1", location="Remote",
              relevance_score=88, rationale="Great fit"),
     ]
     body = format_digest(roles, 6)
-    assert "Principal PM @ Acme" in body
+    assert "Principal Planner @ Acme" in body
     assert "88" in body
     assert "https://acme.com/careers/1" in body
     assert "Great fit" in body

@@ -10,7 +10,7 @@ from job_agent.models import Role  # noqa: E402
 from job_agent.store import Store  # noqa: E402
 
 
-def _role(company="Acme", title="Principal PM") -> Role:
+def _role(company="Acme", title="Principal Planner") -> Role:
     return Role(company=company, title=title, apply_url="https://acme.com/careers/1")
 
 
@@ -25,8 +25,8 @@ def test_record_and_list(tmp_path):
 
 
 def test_fingerprint_is_url_independent():
-    a = Role(company="Acme", title="Principal PM", apply_url="https://a.com/1")
-    b = Role(company="acme", title="principal pm", apply_url="https://a.com/2")
+    a = Role(company="Acme", title="Principal Planner", apply_url="https://a.com/1")
+    b = Role(company="acme", title="principal planner", apply_url="https://a.com/2")
     assert a.fingerprint == b.fingerprint
 
 
@@ -66,9 +66,9 @@ def test_next_rotation_index_persists_across_store_instances(tmp_path):
 def test_dedup_catches_punctuation_repost(tmp_path):
     """A repost differing only in title punctuation must still dedupe."""
     store = Store(tmp_path / "db.sqlite3")
-    store.record_role(_role(company="Globex", title="Director of Product, Growth/AI"),
+    store.record_role(_role(company="Globex", title="Director of Supply Chain, Growth/AI"),
                       "applied")
-    repost = _role(company="Globex", title="Director of Product, Growth / AI")
+    repost = _role(company="Globex", title="Director of Supply Chain, Growth / AI")
     assert store.filter_new_roles([repost], months=6) == []
 
 
@@ -88,7 +88,7 @@ def test_dedup_allows_old(tmp_path):
 #
 # In one run two roles the user had explicitly REJECTED came back as new
 # issues because the employer edited the title: one appended a longer team
-# name, the other appended a new product line. company+title identity gave
+# name, the other appended a new supply chain. company+title identity gave
 # each a brand-new fingerprint, so every recorded decision stopped applying.
 # (Companies, titles and ids below are invented; the shapes are real.)
 
@@ -109,9 +109,9 @@ def test_ats_key_from_an_embedded_board_url():
 
 
 def test_board_and_embedded_urls_normalize_to_the_same_key():
-    a = _at("initech", "Head of Product, Fleet Hub",
+    a = _at("initech", "Head of Supply Chain, Fleet Hub",
             "https://www.initech.com/careers/position/8000012/?gh_jid=8000012")
-    b = _at("initech", "Head of Product, Fleet Hub - Telematics",
+    b = _at("initech", "Head of Supply Chain, Fleet Hub - Telematics",
             "https://job-boards.greenhouse.io/initech/jobs/8000012")
     assert a.fingerprint != b.fingerprint      # the bug: different identities
     assert a.ats_key == b.ats_key == "gh:8000012"
@@ -133,10 +133,10 @@ def test_a_retitled_posting_is_deduped(tmp_path):
     """The exact Acme case."""
     store = Store(tmp_path / "db.sqlite3")
     store.record_role(
-        _at("acme", "Senior Director, Product Management (Developer Platforms)",
+        _at("acme", "Senior Director, Supply Chain Management (Developer Platforms)",
             "https://job-boards.greenhouse.io/acme/jobs/7000000101"), "rejected")
     retitled = _at("acme",
-                   "Senior Director, Product Management (Developer Experience and Platforms)",
+                   "Senior Director, Supply Chain Management (Developer Experience and Platforms)",
                    "https://job-boards.greenhouse.io/acme/jobs/7000000101")
     assert store.filter_new_roles([retitled], months=6) == []
 
@@ -144,19 +144,19 @@ def test_a_retitled_posting_is_deduped(tmp_path):
 def test_a_genuine_repost_at_a_new_url_is_still_caught_by_title(tmp_path):
     """The posting id must ADD to the title keys, never replace them."""
     store = Store(tmp_path / "db.sqlite3")
-    store.record_role(_at("globex", "Director of Product",
+    store.record_role(_at("globex", "Director of Supply Chain",
                           "https://job-boards.greenhouse.io/globex/jobs/111"), "applied")
-    repost = _at("globex", "Director of Product",
+    repost = _at("globex", "Director of Supply Chain",
                  "https://job-boards.greenhouse.io/globex/jobs/999")
     assert store.filter_new_roles([repost], months=6) == []
 
 
 def test_a_different_role_at_the_same_company_still_passes(tmp_path):
     store = Store(tmp_path / "db.sqlite3")
-    store.record_role(_at("acme", "Senior Director, Product Management (Growth)",
+    store.record_role(_at("acme", "Senior Director, Supply Chain Management (Growth)",
                           "https://job-boards.greenhouse.io/acme/jobs/7000000606"),
                       "rejected")
-    other = _at("acme", "VP, Risk Product",
+    other = _at("acme", "VP, Risk Supply Chain",
                 "https://job-boards.greenhouse.io/acme/jobs/7000000101")
     assert store.filter_new_roles([other], months=6) == [other]
 

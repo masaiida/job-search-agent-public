@@ -24,6 +24,7 @@ jobs:
     # Only on failure, and never on a branch we ourselves created (no loops).
     if: >
       vars.AUTOFIX == 'true' &&
+      github.event.repository.is_template != true &&
       github.event.workflow_run.conclusion == 'failure' &&
       !startsWith(github.event.workflow_run.head_branch, 'claude-auto-fix-')
     runs-on: ubuntu-latest

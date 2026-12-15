@@ -46,6 +46,9 @@ permissions:
 
 jobs:
   watchdog:
+    # Never in the shared template itself: each copy runs on its OWNER's own
+    # key. A scheduled event carries no repository payload, so this asks the
+    # API instead of reading github.event.
     runs-on: ubuntu-latest
     timeout-minutes: 90   # same budget as job-search.yml, since it may run it
     steps:
@@ -62,8 +65,13 @@ jobs:
 
       - name: Check whether a scheduled run was missed
         id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if python scripts/check_missed.py; then
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .is_template)" = "true" ]; then
+            echo "This is the shared template: nothing runs here."
+            echo "missed=false" >> "$GITHUB_OUTPUT"
+          elif python scripts/check_missed.py; then
             echo "missed=false" >> "$GITHUB_OUTPUT"
           else
             echo "missed=true" >> "$GITHUB_OUTPUT"

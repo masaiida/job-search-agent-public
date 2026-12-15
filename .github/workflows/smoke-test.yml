@@ -28,6 +28,10 @@ permissions:
 
 jobs:
   smoke-test:
+    # Never in the shared template itself: each copy runs on its OWNER's own
+    # key, added as a secret in that copy. A repo made from the template has
+    # is_template false, so this only ever skips the template.
+    if: github.event.repository.is_template != true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

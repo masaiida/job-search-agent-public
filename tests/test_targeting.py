@@ -102,7 +102,7 @@ def test_a_non_us_role_is_not_hard_gated():
     r = _role("Singapore")
     r.score_breakdown = {"seniority_fit": 25, "domain_fit": 30,
                          "scope_ownership": 18, "location_fit": 0,
-                         "trajectory": 8}
+                         "company_fit": 8}
     r.relevance_score = 81
     kept, gated = pipeline.gate_hard_requirements([r])
     assert kept == [r] and gated == []

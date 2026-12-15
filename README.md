@@ -21,6 +21,7 @@ nothing out. Everything that describes you lives in files you write:
 | Product areas or sectors you want | `targeting.domains` in the profile | The scorer judges each role against the `aspirations` text you wrote. |
 | Countries you will work in | `targeting.countries` | No country filter. Every location is eligible. |
 | Places you prefer | `targeting.preferred_locations` | Nothing is labelled out of scope. Location still scores. |
+| How a role is scored, and what disqualifies it | `scoring.rubric` in the profile | A neutral fallback that judges each role against what you wrote. See [Your scoring rubric](#your-scoring-rubric). |
 | Companies whose boards get read directly | `config/boards.yaml` | Ships empty. Discovery uses web search alone, which is the flakier half. |
 | Search angles | `search.angles` in the profile | Three generic, title-led angles. |
 | Roles you already applied to | `already_applied` in the profile | Nothing extra is suppressed. |
@@ -180,25 +181,46 @@ bar.
    outside `targeting.countries` if you set any. Drop roles you already applied
    to, and anything seen in the last six months (matched on company and title
    *and* on the ATS's own posting id, so a retitled posting doesn't sneak back).
-3. **Score.** The model scores each role on a fixed 100-point rubric, 20 roles
-   per call:
-
-   | Component | Points | What earns them |
-   |---|---|---|
-   | `seniority_fit` | 25 | A genuine Director-or-above product or GM role |
-   | `domain_fit` | 30 | The role's own product area matches your `domains` (or your aspirations) |
-   | `scope_ownership` | 20 | Owns a product line or P&L with real decision rights |
-   | `location_fit` | 15 | Your preferred places score full marks. A preference, not a gate. |
-   | `trajectory` | 10 | A growing company with a credible product function |
-
-4. **Gate.** A 0 on `seniority_fit`, `domain_fit` or `scope_ownership`
-   disqualifies a role whatever its total, because a weighted sum lets a role
-   bank points elsewhere while being wrong on the thing that matters. Then
+3. **Score.** The model scores each role against your rubric, 20 roles per
+   call, and returns each component separately so every score can be
+   checked. The total is the sum of the parts, out of 100.
+4. **Gate.** A 0 on any component you marked `must_have` disqualifies a role
+   whatever its total, because a weighted sum lets a role bank points
+   elsewhere while being wrong on the thing that matters. Then
    `search.min_relevance_score` applies. There is no backfill below the bar.
 5. **Verify.** Check each survivor is still open, using the ATS's own API first
    and a model reading the posting second. A role is dropped only on a positive
    sign it is dead. One that can't be checked is kept, and its issue says so.
 6. **File.** One issue per role.
+
+## Your scoring rubric
+
+What makes a role a good fit is yours to decide, so the rubric lives in your
+profile under `scoring.rubric`. Each component has a `key`, some `points`, a
+line of `guidance` telling the scorer what full marks and zero look like, and
+optionally `must_have: true`. Points must add up to 100, so
+`search.min_relevance_score` means the same thing whatever you choose. The
+guidance can reuse your targeting with `{domains}`, `{domain_full_marks}`,
+`{domain_adjacent}` and `{preferred}`. A malformed rubric stops the run
+before anything is spent, with a message saying what to fix.
+
+`config/profile.example.yaml` has a worked example for a fictional person,
+commented out. Start from it.
+
+If you leave `scoring:` out, this fallback applies. It holds no view of its
+own on level, function or industry. Each line defers to what your profile
+says:
+
+| Component | Points | Must-have | Judged against |
+|---|---|---|---|
+| `seniority_fit` | 25 | yes | The titles, seniority and aspirations in your profile |
+| `domain_fit` | 30 | yes | Your `targeting.domains`, scoring the role's own area rather than the employer's industry |
+| `scope_ownership` | 20 | yes | The ownership your aspirations ask for and your background shows |
+| `location_fit` | 15 | no | Your preferred places. A preference, not a gate. |
+| `company_fit` | 10 | no | Anything your profile says about stage, size or companies to avoid |
+
+Treat it as a starting point. Most people will get sharper results by
+writing their own after a run or two of reading the scores in the log.
 
 ## Workflows
 

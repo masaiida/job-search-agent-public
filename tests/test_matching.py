@@ -42,7 +42,7 @@ def test_rubric_weights_sum_to_100():
 
 def test_prompt_contains_the_rubric_and_the_description():
     llm = _FakeLLM([{"seniority_fit": 25, "domain_fit": 30, "scope_ownership": 20,
-                     "location_fit": 15, "trajectory": 10, "rationale": "x"}])
+                     "location_fit": 15, "company_fit": 10, "rationale": "x"}])
     matching.score_roles(llm, [_role()])
     for key, weight, _ in matching.RUBRIC:
         assert f"{key} (0-{weight})" in llm.prompt
@@ -53,18 +53,18 @@ def test_score_is_the_sum_of_components_not_the_models_total():
     # The model's own total is ignored — the score must be reproducible from
     # the parts shown to the user.
     llm = _FakeLLM([{"seniority_fit": 10, "domain_fit": 6, "scope_ownership": 4,
-                     "location_fit": 0, "trajectory": 6,
+                     "location_fit": 0, "company_fit": 6,
                      "relevance_score": 99, "rationale": "ops role"}])
     role = matching.score_roles(llm, [_role()])[0]
     assert role.relevance_score == 26
     assert role.score_breakdown == {
         "seniority_fit": 10, "domain_fit": 6, "scope_ownership": 4,
-        "location_fit": 0, "trajectory": 6}
+        "location_fit": 0, "company_fit": 6}
 
 
 def test_components_are_clamped_to_their_weights():
     llm = _FakeLLM([{"seniority_fit": 999, "domain_fit": -5, "scope_ownership": "x",
-                     "location_fit": 15, "trajectory": 10, "rationale": ""}])
+                     "location_fit": 15, "company_fit": 10, "rationale": ""}])
     role = matching.score_roles(llm, [_role()])[0]
     assert role.score_breakdown["seniority_fit"] == 25    # capped at weight
     assert role.score_breakdown["domain_fit"] == 0        # negative -> 0
@@ -74,20 +74,20 @@ def test_components_are_clamped_to_their_weights():
 
 def test_format_breakdown_is_readable_and_shows_denominators():
     llm = _FakeLLM([{"seniority_fit": 25, "domain_fit": 15, "scope_ownership": 10,
-                     "location_fit": 15, "trajectory": 5, "rationale": ""}])
+                     "location_fit": 15, "company_fit": 5, "rationale": ""}])
     role = matching.score_roles(llm, [_role()])[0]
     out = matching.format_breakdown(role)
     assert "seniority_fit 25/25" in out
     assert "domain_fit 15/30" in out
-    assert "trajectory 5/10" in out
+    assert "company_fit 5/10" in out
 
 
 def test_roles_sorted_high_to_low():
     llm = _FakeLLM([
         {"seniority_fit": 5, "domain_fit": 5, "scope_ownership": 0,
-         "location_fit": 0, "trajectory": 0, "rationale": ""},
+         "location_fit": 0, "company_fit": 0, "rationale": ""},
         {"seniority_fit": 25, "domain_fit": 30, "scope_ownership": 20,
-         "location_fit": 15, "trajectory": 10, "rationale": ""},
+         "location_fit": 15, "company_fit": 10, "rationale": ""},
     ])
     out = matching.score_roles(llm, [_role(title="A"), _role(title="B")])
     assert [r.title for r in out] == ["B", "A"]
@@ -138,7 +138,7 @@ def _ok(n):
     import json as _json
     return _json.dumps([{"seniority_fit": 25, "domain_fit": 30,
                          "scope_ownership": 20, "location_fit": 15,
-                         "trajectory": 10, "rationale": "r"} for _ in range(n)])
+                         "company_fit": 10, "rationale": "r"} for _ in range(n)])
 
 
 def _roles(n):
@@ -204,10 +204,10 @@ def test_results_stay_sorted_across_batches():
     import json as _json
     lo = _json.dumps([{"seniority_fit": 1, "domain_fit": 1,
                        "scope_ownership": 1, "location_fit": 1,
-                       "trajectory": 1, "rationale": "lo"}] * 20)
+                       "company_fit": 1, "rationale": "lo"}] * 20)
     hi = _json.dumps([{"seniority_fit": 25, "domain_fit": 30,
                        "scope_ownership": 20, "location_fit": 15,
-                       "trajectory": 10, "rationale": "hi"}] * 5)
+                       "company_fit": 10, "rationale": "hi"}] * 5)
     # Batch 1 is the first 20 roles (all low), batch 2 the last 5 (all high).
     out = matching.score_roles(_Recorder([lo, hi]), _roles(25))
     assert out[0].relevance_score == 100 and out[-1].relevance_score == 5
@@ -223,7 +223,7 @@ def test_results_stay_sorted_across_batches():
 def _obj(n, score=25):
     return ", ".join(
         '{"seniority_fit": %d, "domain_fit": 30, "scope_ownership": 20, '
-        '"location_fit": 15, "trajectory": 10, "rationale": "r%d"}' % (score, i)
+        '"location_fit": 15, "company_fit": 10, "rationale": "r%d"}' % (score, i)
         for i in range(n))
 
 

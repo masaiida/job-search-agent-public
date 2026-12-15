@@ -96,6 +96,52 @@ already_applied: []
 # already_applied:
 #   - "Globex — Director of Product, Developer Platform (Remote)"
 
+# ---- SCORING: how a role earns its 0-100. Design this yourself. ----
+#
+# Leave it out and a neutral fallback applies (see README, "Your scoring
+# rubric"): it judges level, area, ownership, location and company against
+# what you wrote above, and has no view of its own on what a good job is.
+#
+# To use your own, uncomment the block below and rewrite it. Rules:
+#   - key: lowercase letters, digits and underscores. Shown in every score.
+#   - points: whole numbers that add up to exactly 100.
+#   - guidance: tell the scorer what full marks and zero look like. You can
+#     write {domains}, {domain_full_marks}, {domain_adjacent} or {preferred}
+#     to reuse what you put under `targeting:`.
+#   - must_have: true means a 0 here drops the role whatever its total.
+#     Use it for the things no score elsewhere should be able to make up for.
+#
+# The example below is the fictional Jane Doe's. Replace all of it.
+#
+# scoring:
+#   rubric:
+#     - key: product_area
+#       points: 35
+#       must_have: true
+#       guidance: >
+#         Does the role own a product in {domains}? Full marks for
+#         {domain_full_marks}. Partial for {domain_adjacent}. 0 when the
+#         product has nothing to do with developers or infrastructure.
+#     - key: level
+#       points: 25
+#       must_have: true
+#       guidance: >
+#         Senior Director, Head of Product or VP earns full marks. Director
+#         earns partial. 0 for anything below Director.
+#     - key: technical_depth
+#       points: 20
+#       guidance: >
+#         Does the role reward a former engineer? Full marks when the users
+#         are developers and the PM is expected to go deep on architecture.
+#     - key: location
+#       points: 10
+#       guidance: >
+#         {preferred} earns full marks. Elsewhere in the US earns a third.
+#     - key: stage
+#       points: 10
+#       guidance: >
+#         Series B to D earns full marks. Earlier or public earns partial.
+
 # ---- Tuning ----
 search:
   # Roles scoring at/above this (0-100) are surfaced for your approval.

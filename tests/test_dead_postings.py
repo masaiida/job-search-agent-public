@@ -18,9 +18,9 @@ from job_agent.store import Store  # noqa: E402
 _DEAD = pipeline._DEAD_FOR_GOOD
 
 _DEAD_A = Role(company="Vandelay",
-               title="Senior Director of Product Management, Logistics and Risk",
+               title="Senior Director of Supply Chain Management, Logistics and Risk",
                apply_url="https://job-boards.greenhouse.io/vandelay/jobs/6000000202")
-_DEAD_B = Role(company="Cyberdyne", title="Senior Director, Platform Products",
+_DEAD_B = Role(company="Cyberdyne", title="Senior Director, Platform Supply Chains",
                apply_url="https://job-boards.greenhouse.io/cyberdyne/jobs/8000000303")
 
 
@@ -41,7 +41,7 @@ def test_it_is_remembered_by_posting_id_not_title(tmp_path):
     """A retitled dead posting is the same dead posting."""
     store = Store(tmp_path / "db.sqlite3")
     pipeline.remember_dead_postings(store, [(_DEAD_A, _DEAD)])
-    retitled = Role(company="Vandelay", title="Senior Director, Logistics Product",
+    retitled = Role(company="Vandelay", title="Senior Director, Logistics Supply Chain",
                     apply_url="https://job-boards.greenhouse.io/vandelay/jobs/6000000202")
     assert store.filter_new_roles([retitled], months=6) == []
 
@@ -50,7 +50,7 @@ def test_a_genuine_repost_with_a_new_id_still_surfaces(tmp_path):
     """Greenhouse ids are not reused, so a new id is a new posting."""
     store = Store(tmp_path / "db.sqlite3")
     pipeline.remember_dead_postings(store, [(_DEAD_A, _DEAD)])
-    repost = Role(company="Vandelay", title="VP, Logistics Product",
+    repost = Role(company="Vandelay", title="VP, Logistics Supply Chain",
                   apply_url="https://job-boards.greenhouse.io/vandelay/jobs/9999999999")
     assert store.filter_new_roles([repost], months=6) == [repost]
 

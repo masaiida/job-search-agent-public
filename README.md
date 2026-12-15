@@ -20,7 +20,7 @@ nothing out. Everything that describes you lives in files you write:
 | Who you are, your background, what you want next | `config/profile.yaml` (copy it from `config/profile.example.yaml`) | Required. The run skips itself until this file exists. |
 | The job titles you want | `targeting.titles` in the profile | Web search looks for whatever your `aspirations` describe. |
 | Which titles from a company board get scored | `targeting.title_filter` | No filter. Every posting on every board is scored, which costs more. |
-| Product areas or sectors you want | `targeting.domains` in the profile | Search leans on the `aspirations` text you wrote. |
+| Fields or industries you want | `targeting.domains` in the profile | Search leans on the `aspirations` text you wrote. |
 | Countries you will work in | `targeting.countries` | No country filter. Every location is eligible. |
 | Places you prefer | `targeting.preferred_locations` | Nothing is labelled out of scope. |
 | How a role is scored, and what disqualifies it | `scoring.rubric` in the profile | Required. There is no built-in rubric, so the run stops until you write one. See [Your scoring rubric](#your-scoring-rubric). |
@@ -28,14 +28,14 @@ nothing out. Everything that describes you lives in files you write:
 | Companies whose boards get read directly | `config/boards.yaml` | Ships empty. Discovery uses web search alone, which is the flakier half. |
 | Search angles | `search.angles` in the profile | Three generic, title-led angles. |
 | Roles you already applied to | `already_applied` in the profile | Nothing extra is suppressed. |
-| Your outreach voice | `_GOLD_EXAMPLE` in `src/job_agent/linkedin.py` | A fictional example. Drafts sound generic until you replace it. |
+| Your outreach voice | `outreach.example_message` in the profile | Drafts follow plain rules and sound generic. |
 
 **No search logic is built in.** Level, function, industry, location, comp:
 none of it is decided by the code. What counts as the right job comes from
 your profile, the titles you search for, the title filter for board reads,
 and the scoring rubric, and you are expected to keep changing those as you
 see results (see [Refine after every run](#refine-after-every-run)). The
-example profile is filled in for a fictional product leader so you can see
+example profile is filled in for a fictional data engineer so you can see
 each setting in use. The run refuses to start until you have replaced it.
 
 **Privacy.** Your profile holds your name, contact details, resume and salary
@@ -205,7 +205,7 @@ bar.
 
 The rubric is how a role earns its score, and it is entirely yours. It lives
 in your profile under `scoring.rubric`. Score on whatever decides a job for
-you: level, function, product area, location, comp, company stage, team size,
+you: level, function, field, location, comp, company stage, team size,
 anything you can describe. Each component has:
 
 - `key`: a short name, shown in every score breakdown

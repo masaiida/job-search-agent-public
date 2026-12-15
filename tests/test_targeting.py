@@ -21,7 +21,7 @@ from job_agent.models import Role  # noqa: E402
 
 
 def _role(location, notes=""):
-    return Role(company="Acme", title="VP Product",
+    return Role(company="Acme", title="VP Supply Chain",
                 apply_url="https://job-boards.greenhouse.io/acme/jobs/1",
                 location=location, notes=notes)
 

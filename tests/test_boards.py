@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from job_agent import boards  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _title_fixture import LEADERSHIP  # noqa: E402
+from _title_fixture import FILTER  # noqa: E402
 
 
 def teardown_function(_):
@@ -24,11 +24,11 @@ def teardown_function(_):
 
 # ── title targeting ──────────────────────────────────────────────────────────
 # The filter is the user's (`targeting.title_filter`). The first tests pin the
-# mechanism; the rest run real-run regression cases against LEADERSHIP, a
-# test-only filter for a senior product search.
+# mechanism; the rest run real-run regression cases against FILTER, an
+# arbitrary test-only filter (see tests/_title_fixture.py).
 
 def test_no_filter_configured_passes_every_title():
-    for t in ("Senior Software Engineer", "Product Manager", "Nurse"):
+    for t in ("Senior Software Engineer", "Supply Chain Manager", "Nurse"):
         assert boards.is_target_title(t) is True, t
         assert boards.is_target_title(t, {"targeting": {}}) is True, t
     assert boards.is_target_title("") is False
@@ -48,38 +48,38 @@ def test_matching_is_on_whole_words_and_phrases():
     prof = {"targeting": {"title_filter": {"levels": ["vp", "head of"],
                                            "exclude": ["art"]}}}
     assert boards.is_target_title("MVP Program Lead", prof) is False
-    assert boards.is_target_title("Head  of Product", prof) is True
+    assert boards.is_target_title("Head  of Supply Chain", prof) is True
     assert boards.is_target_title("VP, Partner Programs", prof) is True
     assert boards.is_target_title("VP, Art", prof) is False
 
 
 def test_target_titles_accept_director_and_above():
     for t in [
-        "VP of Product",
-        "VP, Product Management - Marketplace",
-        "Head of Product, Fleet Tracking",
+        "VP of Supply Chain",
+        "VP, Supply Chain Management - Marketplace",
+        "Head of Supply Chain, Fleet Tracking",
         "Head of Global Logistics Business",
-        "Director, Product Management",
-        "Senior Director, Product Management",
-        "SVP Product",
-        "Chief Product Officer",
+        "Director, Supply Chain Management",
+        "Senior Director, Supply Chain Management",
+        "SVP Supply Chain",
+        "Chief Supply Chain Officer",
         "General Manager, Embedded Scheduling",
         "President, Field Services",
     ]:
-        assert boards.is_target_title(t, LEADERSHIP) is True, t
+        assert boards.is_target_title(t, FILTER) is True, t
 
 
 def test_target_titles_reject_below_director():
     for t in [
-        "Senior Product Manager",
-        "Group Product Manager",
-        "Principal Product Manager",
-        "Product Manager",
-        "Associate Director, Product",
-        "Deputy Director of Product",
-        "Product Analyst",
+        "Senior Supply Chain Manager",
+        "Group Supply Chain Manager",
+        "Principal Supply Chain Manager",
+        "Supply Chain Manager",
+        "Associate Director, Supply Chain",
+        "Deputy Director of Supply Chain",
+        "Supply Chain Analyst",
     ]:
-        assert boards.is_target_title(t, LEADERSHIP) is False, t
+        assert boards.is_target_title(t, FILTER) is False, t
 
 
 def test_target_titles_reject_off_function_seniors():
@@ -93,11 +93,11 @@ def test_target_titles_reject_off_function_seniors():
         "VP of Customer Support",
         "Director, Data Science",
     ]:
-        assert boards.is_target_title(t, LEADERSHIP) is False, t
+        assert boards.is_target_title(t, FILTER) is False, t
 
 
 def test_target_title_empty_is_false():
-    assert boards.is_target_title("", LEADERSHIP) is False
+    assert boards.is_target_title("", FILTER) is False
 
 
 # Shaped on the first production run with direct board reads (the titles
@@ -106,20 +106,20 @@ def test_target_title_empty_is_false():
 # the run with 15 junk issues (scored 8-38).
 
 _REAL_KEEP = [
-    "Head of Product - Fleet Tracking",
-    "VP, Product Management - Marketplace",
-    "Director of Product Management, Developer Platforms",
-    "Director, Product Management (Search & Discovery)",
-    "VP, Product Management - Applied Intelligence",
-    "VP of Product",
+    "Head of Supply Chain - Fleet Tracking",
+    "VP, Supply Chain Management - Marketplace",
+    "Director of Supply Chain Management, Developer Platforms",
+    "Director, Supply Chain Management (Search & Discovery)",
+    "VP, Supply Chain Management - Applied Intelligence",
+    "VP of Supply Chain",
     "Senior Director, Self-Serve Growth",
-    "Director of Product, Scheduling",
+    "Director of Supply Chain, Scheduling",
 ]
 
 _REAL_DROP = [
     "Senior Director, Enterprise Risk Strategy",
     "Head of Internal Tools & Architecture",
-    "Chief of Staff Director, Product",
+    "Chief of Staff Director, Supply Chain",
     "Business Operations Director, Marketplace",
     "Sr Director, Corporate Development",
     "Vice President, Retail Partnerships",
@@ -128,20 +128,20 @@ _REAL_DROP = [
     "Head of Technical Program Management - Platform",
     "Director, Accounts Management",
     "Director, Platform Accounts Management",
-    "Senior Manager - Product Partner Operations",
+    "Senior Manager - Supply Chain Partner Operations",
     "Senior Partner Consultant, SI Programs",
-    "Independent Risk Management Director, Enterprise Products",
+    "Independent Risk Management Director, Enterprise Supply Chains",
 ]
 
 
 def test_real_run_titles_that_should_be_kept():
     for t in _REAL_KEEP:
-        assert boards.is_target_title(t, LEADERSHIP) is True, t
+        assert boards.is_target_title(t, FILTER) is True, t
 
 
 def test_real_run_titles_that_leaked_are_now_rejected():
     for t in _REAL_DROP:
-        assert boards.is_target_title(t, LEADERSHIP) is False, t
+        assert boards.is_target_title(t, FILTER) is False, t
 
 
 # ── board readers ────────────────────────────────────────────────────────────
@@ -153,18 +153,18 @@ def test_greenhouse_board_parses_jobs_with_description():
         assert "boards-api.greenhouse.io/v1/boards/northwind/jobs" in str(req.url)
         assert "content=true" in str(req.url)
         return httpx.Response(200, json={"jobs": [
-            {"id": 1, "title": "Head of Product, Route Planning",
+            {"id": 1, "title": "Head of Supply Chain, Route Planning",
              "location": {"name": "Remote - US"},
              "absolute_url": "https://job-boards.greenhouse.io/northwind/jobs/1",
-             "content": "&lt;p&gt;Own the &lt;b&gt;route planning&lt;/b&gt; P&amp;L.&lt;/p&gt;"},
+             "content": "&lt;p&gt;Own the &lt;b&gt;route planning&lt;/b&gt; R&amp;D budget.&lt;/p&gt;"},
         ]})
     boards._TRANSPORT = httpx.MockTransport(handler)
     jobs = boards._greenhouse_board("northwind", 5.0)
-    assert jobs[0]["title"] == "Head of Product, Route Planning"
+    assert jobs[0]["title"] == "Head of Supply Chain, Route Planning"
     assert jobs[0]["location"] == "Remote - US"
     assert jobs[0]["url"] == "https://job-boards.greenhouse.io/northwind/jobs/1"
     # HTML-escaped markup must arrive as readable plain text.
-    assert jobs[0]["description"] == "Own the route planning P&L."
+    assert jobs[0]["description"] == "Own the route planning R&D budget."
 
 
 def test_clean_text_strips_markup_and_caps_length():
@@ -176,14 +176,14 @@ def test_clean_text_strips_markup_and_caps_length():
 def test_description_reaches_the_role_for_scoring():
     def handler(req):
         return httpx.Response(200, json={"jobs": [
-            {"id": 1, "title": "Head of Product, Scheduling",
+            {"id": 1, "title": "Head of Supply Chain, Scheduling",
              "location": {"name": "Remote - US"},
              "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/1",
-             "content": "&lt;p&gt;Own the scheduling product line.&lt;/p&gt;"},
+             "content": "&lt;p&gt;Own the scheduling supply chain.&lt;/p&gt;"},
         ]})
     boards._TRANSPORT = httpx.MockTransport(handler)
     role = boards.crawl({"greenhouse": ["acme"]}, timeout=5.0)[0]
-    assert role.description == "Own the scheduling product line."
+    assert role.description == "Own the scheduling supply chain."
 
 
 def test_lever_board_parses_jobs():
@@ -204,12 +204,12 @@ def test_ashby_board_parses_jobs():
     def handler(req):
         assert "api.ashbyhq.com/posting-api/job-board/wonka" in str(req.url)
         return httpx.Response(200, json={"jobs": [
-            {"id": "u1", "title": "VP of Product", "location": "Remote",
+            {"id": "u1", "title": "VP of Supply Chain", "location": "Remote",
              "jobUrl": "https://jobs.ashbyhq.com/wonka/u1"},
         ]})
     boards._TRANSPORT = httpx.MockTransport(handler)
     jobs = boards._ashby_board("wonka", 5.0)
-    assert jobs[0]["title"] == "VP of Product"
+    assert jobs[0]["title"] == "VP of Supply Chain"
 
 
 def test_board_reader_returns_empty_on_404():
@@ -226,7 +226,7 @@ def test_crawl_returns_only_target_titles_across_atses():
         u = str(req.url)
         if "greenhouse" in u:
             return httpx.Response(200, json={"jobs": [
-                {"id": 1, "title": "VP, Product Management - Marketplace",
+                {"id": 1, "title": "VP, Supply Chain Management - Marketplace",
                  "location": {"name": "United States (Remote)"},
                  "absolute_url": "https://job-boards.greenhouse.io/umbrella/jobs/1"},
                 {"id": 2, "title": "Senior Software Engineer",
@@ -235,39 +235,39 @@ def test_crawl_returns_only_target_titles_across_atses():
             ]})
         if "ashbyhq" in u:
             return httpx.Response(200, json={"jobs": [
-                {"id": "u1", "title": "VP of Product", "location": "Remote",
+                {"id": "u1", "title": "VP of Supply Chain", "location": "Remote",
                  "jobUrl": "https://jobs.ashbyhq.com/wonka/u1"},
             ]})
         return httpx.Response(404)
     boards._TRANSPORT = httpx.MockTransport(handler)
 
     roles = boards.crawl({"greenhouse": ["umbrella"], "ashby": ["wonka"]},
-                         timeout=5.0, profile=LEADERSHIP)
+                         timeout=5.0, profile=FILTER)
     titles = sorted(r.title for r in roles)
-    assert titles == ["VP of Product", "VP, Product Management - Marketplace"]
+    assert titles == ["VP of Supply Chain", "VP, Supply Chain Management - Marketplace"]
     by_title = {r.title: r for r in roles}
-    assert by_title["VP of Product"].apply_url == "https://jobs.ashbyhq.com/wonka/u1"
-    assert by_title["VP, Product Management - Marketplace"].location == "United States (Remote)"
+    assert by_title["VP of Supply Chain"].apply_url == "https://jobs.ashbyhq.com/wonka/u1"
+    assert by_title["VP, Supply Chain Management - Marketplace"].location == "United States (Remote)"
 
 
 def test_crawl_skips_unreadable_boards_without_failing():
     def handler(req):
         if "greenhouse" in str(req.url):
             return httpx.Response(200, json={"jobs": [
-                {"id": 1, "title": "Head of Product", "location": {"name": "Remote - US"},
+                {"id": 1, "title": "Head of Supply Chain", "location": {"name": "Remote - US"},
                  "absolute_url": "https://job-boards.greenhouse.io/good/jobs/1"},
             ]})
         return httpx.Response(500)          # lever board is down
     boards._TRANSPORT = httpx.MockTransport(handler)
 
     roles = boards.crawl({"greenhouse": ["good"], "lever": ["broken"]}, timeout=5.0)
-    assert [r.title for r in roles] == ["Head of Product"]
+    assert [r.title for r in roles] == ["Head of Supply Chain"]
 
 
 def test_crawl_dedups_same_role_seen_twice():
     def handler(req):
         return httpx.Response(200, json={"jobs": [
-            {"id": 1, "title": "Head of Product", "location": {"name": "Remote - US"},
+            {"id": 1, "title": "Head of Supply Chain", "location": {"name": "Remote - US"},
              "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/1"},
         ]})
     boards._TRANSPORT = httpx.MockTransport(handler)
@@ -327,7 +327,7 @@ def test_no_location_language_appends_nothing():
 
 def test_short_jd_is_untouched():
     """Nothing past the cut means nothing to recover — no marker, no duplication."""
-    text = boards._clean_text("Head of Product. This role is based in Portland, OR.")
+    text = boards._clean_text("Head of Supply Chain. This role is based in Portland, OR.")
     assert "[location per JD]" not in text
     assert text.endswith("based in Portland, OR.")
 
@@ -346,36 +346,36 @@ def test_location_note_is_bounded():
 
 # ── fractional / interim / part-time are in scope ───────────────────────────
 #
-# Two gaps once kept them from surfacing: "CPO" was not a recognized level
+# Two gaps once kept them from surfacing: "COO" was not a recognized level
 # word, and a fractional title with no conventional exec noun ("Fractional
-# Product Leader") matched no level at all. A leadership filter needs "cpo",
-# "fractional" and "interim" among its levels.
+# Supply Chain Leader") matched no level at all. A filter that wants these
+# needs "coo", "fractional" and "interim" among its levels.
 
-def test_cpo_is_recognized_as_seniority():
-    assert boards.is_target_title("CPO", LEADERSHIP) is True
-    assert boards.is_target_title("CPO, Marketplace", LEADERSHIP) is True
-    assert boards.is_target_title("Fractional CPO", LEADERSHIP) is True
+def test_an_acronym_title_is_recognized_as_a_level():
+    assert boards.is_target_title("COO", FILTER) is True
+    assert boards.is_target_title("COO, Marketplace", FILTER) is True
+    assert boards.is_target_title("Fractional COO", FILTER) is True
 
 
 def test_fractional_titles_without_a_conventional_exec_noun_qualify():
-    for t in ("Fractional Product Leader", "Fractional CPO / Advisor",
-              "Fractional Product Consultant"):
-        assert boards.is_target_title(t, LEADERSHIP) is True, t
+    for t in ("Fractional Supply Chain Leader", "Fractional COO / Advisor",
+              "Fractional Supply Chain Consultant"):
+        assert boards.is_target_title(t, FILTER) is True, t
 
 
 def test_fractional_and_interim_variants_of_normal_exec_titles_qualify():
-    for t in ("Fractional Chief Product Officer", "Interim VP, Product",
-              "Fractional Head of Product", "Interim General Manager, Logistics",
-              "Contract Director, Product Management",
-              "Head of Product (Part-Time)"):
-        assert boards.is_target_title(t, LEADERSHIP) is True, t
+    for t in ("Fractional Chief Supply Chain Officer", "Interim VP, Supply Chain",
+              "Fractional Head of Supply Chain", "Interim General Manager, Logistics",
+              "Contract Director, Supply Chain Management",
+              "Head of Supply Chain (Part-Time)"):
+        assert boards.is_target_title(t, FILTER) is True, t
 
 
 def test_part_time_alone_confers_no_seniority():
     """The reason "part-time" is NOT a seniority signal: it attaches to junior
     roles just as readily, where "fractional"/"interim" do not."""
-    assert boards.is_target_title("Part-Time Executive Assistant", LEADERSHIP) is False
-    assert boards.is_target_title("Part-Time Customer Support Associate", LEADERSHIP) is False
+    assert boards.is_target_title("Part-Time Executive Assistant", FILTER) is False
+    assert boards.is_target_title("Part-Time Customer Support Associate", FILTER) is False
 
 
 def test_fractional_does_not_smuggle_in_off_function_roles():
@@ -383,11 +383,11 @@ def test_fractional_does_not_smuggle_in_off_function_roles():
     off-function fractional roles out. It has to hold."""
     for t in ("Fractional Recruiter", "Interim Staff Accountant",
               "Fractional Marketing Director", "Interim Controller"):
-        assert boards.is_target_title(t, LEADERSHIP) is False, t
+        assert boards.is_target_title(t, FILTER) is False, t
 
 
 def test_still_rejects_what_it_always_rejected():
-    for t in ("Senior Product Manager", "Associate Director, Product",
+    for t in ("Senior Supply Chain Manager", "Associate Director, Supply Chain",
               "Senior Partner Consultant, SI Programs", "Art Director, Performance",
               "Creative Director"):
-        assert boards.is_target_title(t, LEADERSHIP) is False, t
+        assert boards.is_target_title(t, FILTER) is False, t

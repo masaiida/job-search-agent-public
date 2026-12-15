@@ -11,7 +11,6 @@ from job_agent.linkedin import (
     draft_message,
     _run_find,
     _DRAFT_BY_TYPE,
-    _GOLD_EXAMPLE,
 )
 from job_agent.models import Contact, Role
 
@@ -34,7 +33,7 @@ def _json_llm(router) -> MagicMock:
 
 ROLE = Role(
     company="Acme",
-    title="VP Product, Logistics",
+    title="VP Supply Chain, Logistics",
     apply_url="https://acme.com/jobs/123",
 )
 
@@ -43,7 +42,7 @@ WARM_PATH = {
     "schools": ["Springfield University", "Shelbyville College"],
 }
 
-HM = '{"name":"Sarah Lee","title":"CPO","linkedin_url":"https://linkedin.com/in/sarahlee","reason":"Owns product; confirmed current via recent post","confidence":"high","search_hint":""}'
+HM = '{"name":"Sarah Lee","title":"COO","linkedin_url":"https://linkedin.com/in/sarahlee","reason":"Owns supply chain; confirmed current via recent post","confidence":"high","search_hint":""}'
 TA = '{"name":"Brandon Miles","title":"Head of Executive Recruiting","linkedin_url":"","reason":"Senior TA leader; profile URL not confirmed","confidence":"medium","search_hint":"Brandon Miles Head of Executive Recruiting Acme"}'
 WP = '{"name":"Alex Rivera","title":"Director, Logistics","linkedin_url":"https://linkedin.com/in/alexrivera","reason":"Ex-Globex Developer Platform, now at Acme in logistics","confidence":"high","search_hint":""}'
 
@@ -118,7 +117,7 @@ def test_run_find_bad_json_returns_none():
 # ── draft_message: recipient-aware, gold-standard ─────────────────────────────
 
 def test_draft_uses_recipient_specific_template():
-    contact = Contact(name="Sarah", title="CPO", company="Acme",
+    contact = Contact(name="Sarah", title="COO", company="Acme",
                       contact_type="hiring_manager")
     llm = MagicMock()
     llm.complete.return_value = "Hi Sarah..."
@@ -139,14 +138,15 @@ def test_draft_warm_path_includes_shared_background():
     assert "Ex-Globex Developer Platform" in prompt
 
 
-def test_draft_embeds_gold_standard_and_bans_filler():
-    contact = Contact(name="Sarah", title="CPO", company="Acme",
+def test_draft_embeds_the_users_own_example_and_bans_filler():
+    contact = Contact(name="Sarah", title="Recruiter", company="Acme",
                       contact_type="recruiter")
     llm = MagicMock()
+    llm.settings.profile = {"outreach": {"example_message": "Hi Sam, quick one."}}
     llm.complete.return_value = "msg"
     draft_message(llm, ROLE, contact)
     prompt = llm.complete.call_args.args[0]
-    assert _GOLD_EXAMPLE in prompt
+    assert "Hi Sam, quick one." in prompt
     assert "BANNED filler" in prompt
     assert "wanted to reach out directly" in prompt  # the banned phrase is listed
 
@@ -168,3 +168,15 @@ def test_draft_unknown_type_falls_back_to_hiring_manager():
     llm.complete.return_value = "msg"
     draft_message(llm, ROLE, contact)
     assert "HIRING MANAGER" in llm.complete.call_args.args[0]
+
+
+def test_no_example_message_means_no_borrowed_voice():
+    contact = Contact(name="Sarah", title="Recruiter", company="Acme",
+                      contact_type="recruiter")
+    llm = MagicMock()
+    llm.settings.profile = {}
+    llm.complete.return_value = "msg"
+    draft_message(llm, ROLE, contact)
+    prompt = llm.complete.call_args.args[0]
+    assert "example of the applicant's own voice" not in prompt
+    assert "BANNED filler" in prompt

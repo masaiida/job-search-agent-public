@@ -8,9 +8,9 @@ failure modes are generic: any fork will hit them.
   2. A whole CATEGORY of employer missing from the registry. The registry was
      first built by listing companies in the target industry, which silently
      excluded vertical-software companies that run large orgs in the target
-     product area.
-  3. domain_fit scoring the EMPLOYER's industry instead of the ROLE's product
-     area, so a role owning the target product area at a company outside the
+     area.
+  3. domain_fit scoring the EMPLOYER's industry instead of the ROLE's own
+     area, so a role owning the target area at a company outside the
      target industry scored near zero.
 """
 
@@ -25,7 +25,7 @@ from job_agent import boards, matching  # noqa: E402
 from job_agent.models import Role  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _title_fixture import LEADERSHIP  # noqa: E402
+from _title_fixture import FILTER  # noqa: E402
 
 _ROOT = Path(__file__).resolve().parents[1]
 
@@ -87,8 +87,8 @@ def test_no_sector_is_hardcoded_anywhere_in_the_prompts():
     are hunting. That comes from `targeting:` in your profile."""
     from job_agent import discovery
     blob = (discovery._HARVEST_PROMPT + discovery._TITLE_FIRST_PROMPT).lower()
-    sectors = ("fintech", "payments", "lending", "insurtech", "edtech",
-               "healthtech", "biotech", "crypto", "gaming", "adtech")
+    sectors = ("healthcare", "edtech", "insurtech", "biotech", "crypto",
+               "gaming", "adtech", "retail", "energy", "media")
     places = ("austin", "seattle", "new york", "san francisco", "chicago",
               "boston", "denver", "london", "berlin", "tokyo")
     for word in sectors + places:
@@ -98,11 +98,11 @@ def test_no_sector_is_hardcoded_anywhere_in_the_prompts():
 # ── the shapes these roles take must survive the title filter ───────────────
 
 def test_domain_shaped_titles_pass_the_title_filter():
-    for t in ("Director of Product, Fleet Tracking",
+    for t in ("Director of Supply Chain, Fleet Tracking",
               "Sr Director of Logistics and Embedded Scheduling",
-              "Senior Director, Product Management – HealthTech",
-              "VP of Product, Marketplace"):
-        assert boards.is_target_title(t, LEADERSHIP) is True, t
+              "Senior Director, Supply Chain Management – HealthTech",
+              "VP of Supply Chain, Marketplace"):
+        assert boards.is_target_title(t, FILTER) is True, t
 
 
 def test_embedded_board_urls_yield_a_stable_posting_id():
@@ -121,8 +121,9 @@ def test_search_prompts_carry_no_titles_of_their_own():
     from job_agent import discovery, linkedin
     blob = (discovery._HARVEST_PROMPT + discovery._TITLE_FIRST_PROMPT
             + linkedin._FIND_HIRING_MANAGER + linkedin._FIND_TA_LEAD).lower()
-    for word in ("director", "head of product", "cpo", "chief product",
-                 "general manager", " gm ", "vp product", "vp, product"):
+    # Level and title words of any kind belong in the profile, not here.
+    for word in ("director", " vp", "head of", "chief", "senior", "staff ",
+                 "principal", "junior", "intern", "engineer", "analyst"):
         assert word not in blob, word
 
 

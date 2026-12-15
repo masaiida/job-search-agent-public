@@ -119,7 +119,7 @@ def test_rotate_angles_falls_back_to_calendar_day_without_index():
 
 def test_harvest_drops_incomplete_items():
     """Phase-1 parser drops items missing company, title, or apply_url."""
-    raw = ('[{"company":"Acme","title":"VP Product","apply_url":"https://acme/x"},'
+    raw = ('[{"company":"Acme","title":"VP Supply Chain","apply_url":"https://acme/x"},'
            ' {"company":"NoUrl","title":"VP"}]')
     roles = _harvest_from_raw(raw)
     assert len(roles) == 1
@@ -128,7 +128,7 @@ def test_harvest_drops_incomplete_items():
 
 def test_harvest_keeps_board_urls():
     """Phase-1 parser keeps board-URL leads — resolution happens in phase 2."""
-    raw = ('[{"company":"Acme","title":"VP Product","apply_url":"https://acme.com/careers/1"},'
+    raw = ('[{"company":"Acme","title":"VP Supply Chain","apply_url":"https://acme.com/careers/1"},'
            ' {"company":"Initrode","title":"VP","apply_url":"https://www.indeed.com/job/9"}]')
     roles = _harvest_from_raw(raw)
     # Both roles are kept — board URL is acceptable at harvest time
@@ -180,16 +180,16 @@ def test_specific_posting_rejects_aggregators():
 def test_specific_posting_rejects_search_and_listing_links():
     # The exact false positive that surfaced as a phantom role.
     for bad in [
-        "https://www.initech.com/jobs/search?query=director+product",
-        "https://acme.com/careers/search?q=vp+product",
-        "https://acme.com/jobs/results?keyword=product",
+        "https://www.initech.com/jobs/search?query=director+supply+chain",
+        "https://acme.com/careers/search?q=vp+supply+chain",
+        "https://acme.com/jobs/results?keyword=supply+chain",
     ]:
         assert _is_specific_posting(bad) is False, bad
 
 
 def test_specific_posting_rejects_slug_without_req_id():
     # No requisition id -> not acceptable (per the hard rule).
-    assert _is_specific_posting("https://acme.com/careers/vp-product-platform") is False
+    assert _is_specific_posting("https://acme.com/careers/vp-supply-chain-platform") is False
 
 
 def test_specific_posting_accepts_real_postings_with_req_id():
@@ -198,7 +198,7 @@ def test_specific_posting_accepts_real_postings_with_req_id():
         "https://www.globex.com/careers/8000000404?gh_jid=8000000404", # gh_jid
         "https://jobs.lever.co/globex/12345678-1234-1234-1234-1234567890ab",  # UUID
         "https://jobs.ashbyhq.com/wonka/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",  # UUID
-        "https://acme.wd1.myworkdayjobs.com/en-US/careers/job/Portland/VP-Product_R123",  # R-id
+        "https://acme.wd1.myworkdayjobs.com/en-US/careers/job/Portland/VP-Supply-Chain_R123",  # R-id
     ]:
         assert _is_specific_posting(good) is True, good
 
@@ -213,7 +213,7 @@ def test_specific_posting_empty_is_false():
 
 def test_confidential_platform_accepts_specific_ladders_job_page():
     assert _is_confidential_platform_posting(
-        "https://www.theladders.com/job/director-product-management-logistics-123456") is True
+        "https://www.theladders.com/job/director-supply-chain-management-logistics-123456") is True
     assert _is_confidential_platform_posting(
         "https://www.ladders.com/job/some-real-job-slug-abcdef") is True
 
@@ -222,7 +222,7 @@ def test_confidential_platform_rejects_listing_and_search_pages():
     assert _is_confidential_platform_posting("https://www.theladders.com/jobs") is False
     assert _is_confidential_platform_posting("https://www.theladders.com/") is False
     assert _is_confidential_platform_posting(
-        "https://www.theladders.com/jobs/search?q=director+product") is False
+        "https://www.theladders.com/jobs/search?q=director+supply+chain") is False
 
 
 def test_confidential_platform_rejects_non_confidential_domains():
@@ -255,8 +255,8 @@ def test_phase2_resolve_keeps_unresolvable_lead_with_original_url():
             import json
             return json.dumps({"apply_url": None})  # can't find a company ATS link
 
-    ladders_url = "https://www.theladders.com/job/director-product-management-logistics-123456"
-    role = Role(company="Confidential", title="Director of Product Management, Logistics",
+    ladders_url = "https://www.theladders.com/job/director-supply-chain-management-logistics-123456"
+    role = Role(company="Confidential", title="Director of Supply Chain Management, Logistics",
                 apply_url=ladders_url)
 
     result = _phase2_resolve(_FakeLLM(), [role], deadline=5.0)
@@ -276,7 +276,7 @@ def test_phase2_resolve_uses_resolved_url_when_resolution_succeeds():
             import json
             return json.dumps({"apply_url": resolved_url})
 
-    role = Role(company="Acme", title="VP Product",
+    role = Role(company="Acme", title="VP Supply Chain",
                 apply_url="https://www.linkedin.com/jobs/view/999")
 
     result = _phase2_resolve(_FakeLLM(), [role], deadline=5.0)
@@ -303,7 +303,7 @@ def test_infer_confidential_employer_resolves_to_verified_ats_link():
                 "reasoning": "Restaurant scheduling + POS integration matches Initech Fleet.",
             })
 
-    role = Role(company="Confidential", title="Director of Product Management, Logistics",
+    role = Role(company="Confidential", title="Director of Supply Chain Management, Logistics",
                 apply_url="https://www.theladders.com/job/director-logistics-123456",
                 description="Embed scheduling into restaurant workflows...")
 
@@ -329,7 +329,7 @@ def test_infer_confidential_employer_falls_back_to_guess_with_notes():
                 "reasoning": "Restaurant scheduling focus strongly suggests Initech Fleet.",
             })
 
-    role = Role(company="Confidential", title="Director of Product Management, Logistics",
+    role = Role(company="Confidential", title="Director of Supply Chain Management, Logistics",
                 apply_url=ladders_url, description="Embed scheduling into restaurant workflows...")
 
     result = _infer_confidential_employer(_FakeLLM(), role)
@@ -351,7 +351,7 @@ def test_infer_confidential_employer_no_guess_leaves_role_unchanged():
             return json.dumps({"resolved_apply_url": None, "likely_company": "",
                                "confidence": "low", "reasoning": ""})
 
-    role = Role(company="Confidential", title="Director of Product Management, Logistics",
+    role = Role(company="Confidential", title="Director of Supply Chain Management, Logistics",
                 apply_url=ladders_url)
 
     result = _infer_confidential_employer(_FakeLLM(), role)
@@ -373,7 +373,7 @@ def test_phase2b_only_targets_unresolved_confidential_leads():
             return json.dumps({"resolved_apply_url": None, "likely_company": "Initech",
                                "confidence": "low", "reasoning": "x"})
 
-    already_ats = Role(company="Acme", title="VP Product",
+    already_ats = Role(company="Acme", title="VP Supply Chain",
                        apply_url="https://job-boards.greenhouse.io/acme/jobs/111")
     confidential = Role(company="Confidential", title="Director, Logistics",
                         apply_url="https://www.theladders.com/job/director-logistics-123456")

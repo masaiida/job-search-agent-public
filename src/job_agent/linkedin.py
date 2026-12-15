@@ -11,7 +11,7 @@ call so none starve the others of search budget (the earlier single-call
 design ran out of budget mid-task and returned junior recruiters):
 
   1. Hiring manager — the current leader who owns this role's function
-  2. TA lead — the most senior recruiter, executive-search-focused for Dir+ roles
+  2. TA lead: the recruiter who covers this role's function and level
   3. Warm path — a current employee sharing a background signal, ranked by how
      relevant their function is to the role (a sales AE alum is near-useless)
 
@@ -41,7 +41,7 @@ role now, or return them with confidence "low" and say so plainly in "reason".
   - NO INVENTED URLs: set "linkedin_url" only if you actually found and verified \
 the real public profile URL. If you cannot confirm the exact URL, set it to "" \
 and put a precise LinkedIn search string in "search_hint" (e.g. \
-"Jane Smith VP Product {company}").
+"<their name> <their title> {company}").
   - Confidence: "high" = verified current employee with confirmed profile; \
 "medium" = strong evidence but one piece unconfirmed; "low" = best guess, \
 notable doubt (state the doubt in "reason").
@@ -59,7 +59,7 @@ cannot identify anyone):
 _FIND_HIRING_MANAGER = """\
 Use web search to identify the SINGLE most likely hiring manager for this role: \
 the leader who owns the function this position reports into (for a role in a \
-specific product area or team, the leader of that org). Prefer the direct manager over the CEO. Confirm they currently \
+specific team, the leader of that team). Prefer the direct manager over the CEO. Confirm they currently \
 hold that role.
 
 Role:
@@ -72,10 +72,8 @@ Role:
 
 _FIND_TA_LEAD = """\
 Use web search to identify the best Talent Acquisition contact for this role. \
-Prefer the recruiter who covers this role's function and level. For a senior \
-or leadership role, look for whoever owns leadership or executive hiring; a \
-generic junior "Recruiter" is a last resort there. For other roles, the \
-recruiter or TA lead for that team is the target.
+Prefer the recruiter or TA lead who covers this role's function and level. \
+A recruiter with no visible link to this team or level is a last resort.
 
 Role:
   Company: {company}
@@ -92,9 +90,8 @@ genuine background signal with the applicant:
   Schools attended: {warm_schools}
 
 RANK BY RELEVANCE, not just overlap. A person whose CURRENT function is in or \
-adjacent to this role (product, the role's own product area, finance, \
-strategy, or the \
-hiring team itself) is far more valuable than someone in an unrelated function \
+adjacent to this role (the role's own team or function, the teams it works \
+most closely with, or the hiring team itself) is far more valuable than someone in an unrelated function \
 such as Sales or Support — even if the unrelated person is also an alum. Only \
 return a low-relevance match (e.g. a sales rep who happens to share a school) \
 with confidence "low", and say in "reason" that the connection is warm but \
@@ -182,33 +179,25 @@ def find_contacts(
 
 # ── Message drafting ──────────────────────────────────────────────────────────
 
-# The gold standard for outreach: concrete titles and business units, zero
-# filler, one specific timed ask. Used as the few-shot exemplar so drafts match
-# that register.
-#
-# REPLACE THIS with a message in YOUR voice, naming YOUR real roles. The model
-# copies the register of whatever is here, so a generic example produces
-# generic drafts. The names and companies below are fictional.
-_GOLD_EXAMPLE = """\
-Hi Jordan — reaching out about the Head of Product role at Northwind. I've \
-spent the last several years building developer platforms with full product-line \
-ownership — Director of Product, CI Analytics at Globex, and Group PM, Developer \
-Experience at Initech before that. The platform scope here is what draws me to \
-this role. Would you have 15 minutes to connect this week or next?"""
+# The applicant's own example message, from `outreach.example_message` in
+# the profile. Used as the few-shot exemplar so drafts match its register: the
+# model copies whatever voice it is shown, so a real message in the user's own
+# words beats any instruction about tone. Without one, drafts fall back to the
+# plain rules below.
+_EXAMPLE_BLOCK = """\
+This is an example of the applicant's own voice. Match its register exactly:
+---
+{example}
+---
+
+"""
 
 _DRAFT_RULES = """\
-This is the GOLD-STANDARD example of the applicant's own voice. Match its \
-register exactly — concrete, senior, warm, zero filler:
----
-{gold}
----
-
-Rules:
+{example_block}Rules:
   - Under 90 words. First person as the applicant. No emojis, no "Dear".
   - Pull the 2-3 MOST role-relevant credentials from the applicant's profile \
-above, using the EXACT titles and business units (e.g. "Director of Product, \
-CI Analytics", "Group PM, Developer Experience") — never a vague summary like \
-"experience in the industry".
+above, using the EXACT titles, teams and employers it names. Never a vague \
+summary like "experience in the industry".
   - BANNED filler phrases — do not use any of these or similar: "wanted to \
 reach out directly", "feels like a natural fit", "I'd love to hear more about \
 the team's current priorities", "I came across", generic flattery.
@@ -216,9 +205,21 @@ the team's current priorities", "I came across", generic flattery.
 
 Return ONLY the message text."""
 
+
+def example_message(profile: dict | None) -> str:
+    raw = ((profile or {}).get("outreach") or {}).get("example_message") or ""
+    return str(raw).strip()
+
+
+def draft_rules(profile: dict | None) -> str:
+    ex = example_message(profile)
+    block = _EXAMPLE_BLOCK.format(example=ex) if ex else ""
+    return _DRAFT_RULES.format(example_block=block)
+
+
 _DRAFT_HIRING_MANAGER = """\
-Write a LinkedIn outreach message to the HIRING MANAGER. Tone: peer-to-peer, \
-leader-to-leader. Lead with the single most role-relevant credential, signal \
+Write a LinkedIn outreach message to the HIRING MANAGER. Tone: direct and \
+professional. Lead with the single most role-relevant credential, signal \
 you understand the mandate, and ask for a short conversation.
 
 Contact: {name}, {title} at {company}
@@ -229,7 +230,7 @@ Role applied for: {title_role} ({apply_url})
 
 _DRAFT_RECRUITER = """\
 Write a LinkedIn outreach message to a RECRUITER / Talent Acquisition leader. \
-Tone: make their job easy — signal seniority and fit fast and concretely so \
+Tone: make their job easy: signal fit fast and concretely so \
 they can immediately see you're a strong candidate worth advancing.
 
 Contact: {name}, {title} at {company}
@@ -261,7 +262,8 @@ _DRAFT_BY_TYPE = {
 def draft_message(llm: LLM, role: Role, contact: Contact) -> str:
     """Draft a LinkedIn outreach message tailored to the contact type."""
     template = _DRAFT_BY_TYPE.get(contact.contact_type, _DRAFT_HIRING_MANAGER)
-    rules = _DRAFT_RULES.format(gold=_GOLD_EXAMPLE)
+    profile = getattr(getattr(llm, "settings", None), "profile", None)
+    rules = draft_rules(profile if isinstance(profile, dict) else None)
     prompt = template.format(
         name=contact.name,
         title=contact.title,
